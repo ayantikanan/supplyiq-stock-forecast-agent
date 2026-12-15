@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add files · {{AGENT}}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2fb;color:#14213d;font:15px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:6vh auto;padding:0 20px}
+.card{background:#fff;border:1px solid #e1e7f2;border-radius:18px;padding:28px}
+h1{font-size:22px;font-weight:600;margin:0 0 6px}
+p{margin:0 0 14px;color:#4b5670}
+.drop{display:block;border:2px dashed #b9c6e4;border-radius:14px;padding:34px 18px;text-align:center;cursor:pointer;background:#f8faff}
+.drop.over,.drop:focus-within{border-color:#1d4ed8;background:#eef4ff}
+.drop b{color:#1d4ed8}
+.drop small{display:block;color:#5b6780;margin-top:6px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+#out{margin-top:18px}
+.row{display:flex;gap:10px;padding:10px 0;border-top:1px solid #edf0f7}
+.row .i{flex:none;width:20px;text-align:center;font-weight:700}
+.ok .i{color:#15803d}.bad .i{color:#b91c1c}.wait .i{color:#1d4ed8}
+.row small{display:block;color:#5b6780}
+.done{margin-top:16px;padding:14px 16px;border-radius:12px;background:#eaf7ee;color:#14532d}
+a{color:#1d4ed8}
+</style>
+</head>
+<body>
+<main><div class="card">
+  <h1>Add files for your plan</h1>
+  <p>One file per region with monthly forecasts, and the product master if you have it. They go straight to your chat with the {{AGENT}}.</p>
+  <label class="drop" id="drop"><input type="file" id="pick" multiple accept="{{ACCEPT}}">
+    <span>Drop files here or <b>choose files</b></span>
+    <small>Excel, CSV, TSV, JSON, ODS, Parquet or PDF tables · up to {{MAX_FILES}} files, {{MAX_MB}} MB each</small></label>
+  <p style="margin:14px 0 0">Templates: <a href="../../templates/region_template.xlsx">regional forecast</a> · <a href="../../templates/product_master_template.xlsx">product master</a></p>
+  <div id="out" aria-live="polite"></div>
+</div></main>
+<script>
+const $ = id => document.getElementById(id), out = $('out'), drop = $('drop'), MAX = {{MAX_MB}} * 1048576;
+let busy = false;
+const month = m => { const d = new Date(m + '-15'); return isNaN(d) ? m : d.toLocaleString('en', {month: 'short', year: 'numeric'}); };
+function row(cls, icon, title, note) {
+  const r = document.createElement('div'); r.className = 'row ' + cls;
+  const i = document.createElement('span'); i.className = 'i'; i.textContent = icon;
+  const t = document.createElement('div'); t.textContent = title;
+  if (note) { const s = document.createElement('small'); s.textContent = note; t.append(s); }
+  r.append(i, t); return r;
+}
+async function send(files) {
+  files = [...files]; if (!files.length || busy) return;
+  busy = true; out.replaceChildren(row('wait', '…', 'Checking ' + files.length + (files.length === 1 ? ' file' : ' files'), 'This can take a few seconds per file.'));
+  const fd = new FormData(), big = files.filter(f => f.size > MAX);
+  files.filter(f => f.size <= MAX).forEach(f => fd.append('files', f, f.name));
+  try {
+    if (!fd.has('files')) { out.replaceChildren(...big.map(f => row('bad', '✕', f.name, 'Larger than {{MAX_MB}} MB'))); return; }
+    const r = await fetch(location.href, {method: 'POST', body: fd}), j = await r.json();
+    if (!r.ok) { out.replaceChildren(row('bad', '✕', typeof j.detail === 'string' ? j.detail : 'The upload failed. Please try again.')); return; }
+    const d = j.data, rows = d.uploaded.map(u => row('ok', '✓', u.original, u.role === 'master' ? 'Product master, ' + u.products + ' products'
+      : u.regions.join(', ').replaceAll('_', ' ') + ' · ' + u.products + ' products · ' + month(u.first) + ' to ' + month(u.last)));
+    d.uploaded.forEach((u, i) => (u.warnings || []).forEach(w => rows[i].lastChild.append(Object.assign(document.createElement('small'), {textContent: '⚠ ' + w}))));
+    d.problems.forEach(p => rows.push(row('bad', '✕', p)));
+    big.forEach(f => rows.push(row('bad', '✕', f.name, 'Larger than {{MAX_MB}} MB')));
+    out.replaceChildren(...rows);
+    if (d.uploads.some(u => u.role === 'region')) {
+      const p = document.createElement('div'); p.className = 'done';
+      p.textContent = d.uploads.length + ' file' + (d.uploads.length === 1 ? ' is' : 's are') + ' ready in your chat. Go back to it and say “build plan”. You can also add more files here.';
+      out.append(p);
+    }
+  } catch (e) { out.replaceChildren(row('bad', '✕', 'The upload failed. Check your connection and try again.')); }
+  finally { busy = false; $('pick').value = ''; }
+}
+$('pick').addEventListener('change', e => send(e.target.files));
+['dragenter', 'dragover'].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(n => drop.addEventListener(n, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => send(e.dataTransfer.files));
+</script>
+</body>
+</html>

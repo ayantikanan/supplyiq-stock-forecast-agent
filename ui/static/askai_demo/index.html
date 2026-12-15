@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AskAI · local reference</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="static/askai_demo/demo.css?v=1">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v6M9 10h6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-tasks" viewBox="0 0 24 24"><path d="m3 5 2 2 3-3M3 12l2 2 3-3M3 19l2 2 3-3M12 6h9M12 13h9M12 20h9"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m3 3 18 9-18 9 4-9zM7 12h14"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13v2M15 13v2M2 13v3M22 13v3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+</defs></svg>
+
+<aside>
+  <div class="logo"><span class="mark">Q</span><div>Ask<b>AI</b><small>local reference, not the production app</small></div></div>
+  <button class="nav" id="new"><svg><use href="#i-new"/></svg>New chat</button>
+  <span class="nav off" title="Part of AskAI, not of this reference"><svg><use href="#i-grid"/></svg>Agents</span>
+  <span class="nav off" title="Part of AskAI, not of this reference"><svg><use href="#i-tasks"/></svg>Tasks</span>
+  <span class="nav off" title="Part of AskAI, not of this reference"><svg><use href="#i-star"/></svg>My favourites</span>
+  <hr>
+  <div class="nav head"><svg><use href="#i-chat"/></svg>My chats</div>
+  <input id="search" type="search" placeholder="Search chats…" aria-label="Search chats">
+  <div id="chats"></div>
+  <div class="user"><span class="av" id="av"></span><div><b id="uname"></b><small id="uid"></small></div></div>
+</aside>
+
+<main>
+  <div id="hero"><h1 id="hello"></h1></div>
+  <div id="log" aria-live="polite" hidden></div>
+  <div id="dock">
+    <form id="composer">
+      <div class="box">
+        <div id="tray"></div>
+        <textarea id="q" rows="2" placeholder="Ask me anything…" aria-label="Message"></textarea>
+        <div class="bar">
+          <button type="button" class="agent" id="agent" aria-pressed="false"><svg><use href="#i-bot"/></svg><span>Select an agent</span></button>
+          <span class="gap"></span>
+          <label class="ic" title="Attach files"><input type="file" id="file" multiple hidden><svg><use href="#i-clip"/></svg><span class="sr">Attach files</span></label>
+          <button class="send" id="send" title="Send"><svg><use href="#i-send"/></svg><span class="sr">Send</span></button>
+        </div>
+      </div>
+    </form>
+    <div id="agents">
+      <span class="pill off" title="Another AskAI agent, not connected here"><i></i>Infra Agent</span>
+      <span class="pill off" title="Another AskAI agent, not connected here"><i></i>SDLC Agent</span>
+      <span class="pill off" title="Another AskAI agent, not connected here"><i></i>Slide Reviser</span>
+      <button class="pill" id="ours"><i></i>Stock Forecasting Agent</button>
+    </div>
+    <p id="hint">Pick the agent you want to ask. Your session with it starts when you send the first message.</p>
+  </div>
+</main>
+<script src="static/askai_demo/demo.js?v=1"></script>
+</body>
+</html>

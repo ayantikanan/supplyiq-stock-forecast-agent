@@ -3,6 +3,8 @@
 Files to upload by hand on the **Plan** page (drag them onto "Drop sheets", or click **browse**).
 Rebuild them with `python scripts/make_demo_uploads.py`.
 
+**The expected figures below need `PLANNING_MONTH=2026-11`.** Without it a plan starts in the current month, so the totals are lower.
+
 ## A_all_regions_mixed_formats: "it reads any format"
 
 Every region in a structured data format (Excel, CSV, TSV, JSON, ODS), plus the product master as CSV. The numbers are the

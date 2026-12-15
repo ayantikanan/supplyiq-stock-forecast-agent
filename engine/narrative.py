@@ -73,7 +73,7 @@ def _facts(res) -> dict:
         "regions": int(res.intake.data["Region"].nunique()) if not res.intake.data.empty else 0,
         "skus": int(cons["SKU"].nunique()) if not cons.empty else 0,
         "months": int(cons["Month"].nunique()) if not cons.empty else 0,
-        "as_of": C.AS_OF_MONTH,
+        "as_of": str(cons["Month"].min()) if not cons.empty else C.planning_month(),
         "currency": C.CURRENCY,
         "consensus_units": total_units,
         "baseline_units": total_base,

@@ -7,6 +7,9 @@ has a single source of truth.
 """
 from __future__ import annotations
 
+import os
+import re
+from datetime import datetime, timezone
 from pathlib import Path
 
 # --------------------------------------------------------------------------- #
@@ -24,11 +27,19 @@ CONSOLIDATED_OUTPUT_FILE = OUTPUT_DIR / "consolidated_forecast.xlsx"
 # --------------------------------------------------------------------------- #
 # Planning horizon
 # --------------------------------------------------------------------------- #
-# "As of" month: history is everything strictly before it, forecast is from
-# this month forward. Kept fixed so sample data is reproducible.
-AS_OF_MONTH = "2026-11"
-HISTORY_MONTHS = 6     # completed months with actuals (used to measure FVA)
-FORECAST_MONTHS = 6    # future months we are planning for
+def planning_month() -> str:
+    """The first month a new plan covers, 'YYYY-MM': the current calendar month (UTC), or
+    PLANNING_MONTH when it is set (demos and tests, so their figures stay the same). Earlier months
+    are history. Only the intake step and the upload checks ask for it: a finished plan keeps its own months."""
+    fixed = os.environ.get("PLANNING_MONTH", "").strip()
+    if not fixed:
+        return f"{datetime.now(timezone.utc):%Y-%m}"
+    if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", fixed):
+        raise ValueError(f"PLANNING_MONTH must look like 2026-11, not '{fixed}'. Leave it empty to follow the calendar.")
+    return fixed
+
+
+planning_month()       # a wrong setting stops the service at start, not in the middle of a plan
 
 CURRENCY = "USD"
 
@@ -198,8 +209,6 @@ LOW_MARGIN_PCT = 0.30                # gross margin below 30% gets flagged
 # --------------------------------------------------------------------------- #
 # GCP / cloud settings (all overridable by environment variables)
 # --------------------------------------------------------------------------- #
-import os  # noqa: E402
-
 # Which engine the Cloud Run app uses: "local" (pandas) or "bigquery".
 PROCESSING_BACKEND = os.environ.get("PROCESSING_BACKEND", "local").lower()
 

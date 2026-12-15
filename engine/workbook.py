@@ -263,9 +263,12 @@ def build_workbook(res: PipelineResult, output_file: Path | None = None) -> Path
     # 1) Executive Summary
     ws = wb.active
     ws.title = "Executive Summary"
+    cons = res.forecast.consensus
+    months = int(cons["Month"].nunique()) if not cons.empty else 0
+    as_of = str(cons["Month"].min()) if not cons.empty else C.planning_month()
     subtitle = (
-        f"S&OP consolidated forecast  ·  as of {C.AS_OF_MONTH}  ·  "
-        f"horizon {C.FORECAST_MONTHS} months  ·  currency {C.CURRENCY}"
+        f"S&OP consolidated forecast  ·  as of {as_of}  ·  "
+        f"horizon {months} months  ·  currency {C.CURRENCY}"
     )
     X.write_summary_sheet(ws, "Consolidated Demand & Cost Review", subtitle,
                           _executive_blocks(res))

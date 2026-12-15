@@ -22,6 +22,7 @@ from typing import Any
 
 import pandas as pd
 
+from engine.utils import month_name
 from shared import run_store as S
 
 TYPES = ["new_risk", "need_earlier", "mode_switch", "region_removed", "units_change", "risk_cleared", "region_added"]
@@ -50,8 +51,14 @@ def _months(a: str, b: str) -> int:
 
 # ----------------------------------------------------------------------------- snapshot of one run
 
-def snapshot(run_id: str, with_freight: bool = True) -> dict:
-    """The facts of one run that a comparison needs, from the run-store JSONs."""
+def plan_months(run_id: str) -> list[str]:
+    c = S.obj_to_df(S.read_json(run_id, "forecast.json").get("consensus"))
+    return sorted(str(m) for m in c["Month"].unique()) if not c.empty else []
+
+
+def snapshot(run_id: str, with_freight: bool = True, months: set[str] | None = None) -> dict:
+    """The facts of one run that a comparison needs, from the run-store JSONs. `months` limits the
+    volumes to those months (two plans made in different months overlap only partly)."""
     totals = S.obj_to_df(S.read_json(run_id, "cost.json").get("totals"))
     tv = dict(zip(totals["Metric"], totals["Value"])) if not totals.empty else {}
     kpis = {k: (float(tv[m]) if m in tv and pd.notna(tv[m]) else None) for k, m in KPI_ROWS.items()}
@@ -64,6 +71,8 @@ def snapshot(run_id: str, with_freight: bool = True) -> dict:
     reg = S.obj_to_df(S.read_json(run_id, "forecast.json").get("regional_detail"))
     units = {}
     if not reg.empty:
+        if months is not None:
+            reg = reg[reg["Month"].isin(months)]
         g = reg.groupby(["Region", "SKU", "Product"], as_index=False)["Team_Forecast"].sum()
         units = {(str(r.Region), str(r.SKU)): (str(r.Product), float(r.Team_Forecast)) for r in g.itertuples()}
     lanes = {}
@@ -140,7 +149,7 @@ def compute(before: dict, after: dict) -> dict:
             "total_items": len(items), "truncated": len(items) > MAX_ITEMS, "headline": headline(counts, kpis)}
 
 
-def headline(counts: dict, kpis: dict) -> str:
+def headline(counts: dict, kpis: dict, moved: str = "") -> str:
     parts = []
     for t in TYPES:
         n = counts.get(t, 0)
@@ -151,13 +160,27 @@ def headline(counts: dict, kpis: dict) -> str:
     money = ""
     if u["delta"] is not None and rev["delta"] is not None and (u["delta"] or rev["delta"]):
         money = f" Units {u['delta']:+,.0f}, revenue {'+' if rev['delta'] >= 0 else '-'}${abs(rev['delta']):,.0f}."
+    if moved:                                              # totals over different months: no misleading difference
+        money = " " + moved
     if not parts:
         return "No changes to the plan's risks, regions, volumes or freight." + money
     return "Changes: " + ", ".join(parts) + "." + money
 
 
 def diff_runs(before_run_id: str, after_run_id: str) -> dict:
-    return compute(snapshot(before_run_id), snapshot(after_run_id))
+    mb, ma = plan_months(before_run_id), plan_months(after_run_id)
+    if mb == ma or not mb or not ma:
+        return compute(snapshot(before_run_id), snapshot(after_run_id))
+    # the plans cover different months (the planning month moved on): compare volumes over the shared months
+    both = set(mb) & set(ma)
+    d = compute(snapshot(before_run_id, months=both), snapshot(after_run_id, months=both))
+    span = lambda m: f"{month_name(m[0])} to {month_name(m[-1])}"                                # noqa: E731
+    d["months"] = {"before": mb, "after": ma}
+    d["moved"] = (f"This plan covers {span(ma)}; the last one covered {span(mb)}. "
+                  + ("Volumes are compared over the months in both, and the totals are not compared."
+                     if both else "They share no months, so volumes and totals are not compared."))
+    d["headline"] = headline(d["counts"], d["kpis"], d["moved"])
+    return d
 
 
 def as_text(d: dict, limit: int = 25) -> str:
@@ -171,6 +194,8 @@ def as_text(d: dict, limit: int = 25) -> str:
         if pct:
             return f"{v['before']:.1%} -> {v['after']:.1%}"
         p = "$" if money else ""
+        if d.get("moved"):
+            return f"{p}{v['before']:,.0f} (last plan), {p}{v['after']:,.0f} (this plan); different months, not comparable"
         return f"{p}{v['before']:,.0f} -> {p}{v['after']:,.0f} ({'+' if v['delta'] >= 0 else '-'}{p}{abs(v['delta']):,.0f})"
 
     lines = [f"Comparing plan {d['from_run']} (before) with plan {d['to_run']} (after).", d["headline"], "",

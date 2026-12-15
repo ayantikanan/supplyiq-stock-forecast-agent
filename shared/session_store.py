@@ -11,19 +11,27 @@ which is what AskAI already reads from its other agents:
 
     {"id", "appName", "userId", "state": {...}, "events": [...], "lastUpdateTime": <epoch seconds>}
 
-Each event: {"id", "invocationId", "author", "timestamp", "content": {"role", "parts": [{"text"}]}}.
+Each event: {"id", "invocationId", "author", "timestamp", "content": {"role", "parts": [{"text"}]},
+"metadata": {...}}. `metadata` (agent replies only) and the session's `title` are additions to ADK's shape.
+
+Change a stored session only with update(): a build, an upload and a question can touch the same
+chat at the same time, and update() re-reads and retries instead of overwriting the other change.
 """
 from __future__ import annotations
 
 import json
+import random
 import re
+import threading
 import time
 import uuid
+from typing import Callable
 from pathlib import Path
 
 from shared import run_store as S
 
 _ROOT = "_sessions"
+_LOCK = threading.RLock()          # local folder: one process, so a lock is enough (reads too: no half-written file)
 _SAFE = re.compile(r"^[A-Za-z0-9._@-]{1,128}$")
 
 
@@ -45,8 +53,53 @@ def save(session: dict) -> dict:
     if S._IS_GCS:
         S._blob(_ROOT, app, user, f"{sid}.json").upload_from_string(body, content_type="application/json")
     else:
-        _local(app, user, sid).write_text(body, encoding="utf-8")
+        with _LOCK:
+            _local(app, user, sid).write_text(body, encoding="utf-8")
     return session
+
+
+_TRIES = 12
+
+
+def update(app: str, user_id: str, session_id: str, change: Callable[[dict], None]) -> dict | None:
+    """Apply `change` to the newest stored session and save it. On Cloud Storage the write only
+    succeeds if nobody else wrote in between; otherwise the session is read again and `change`
+    is applied again, so `change` must be safe to repeat. Returns the saved session, or None
+    when it no longer exists (deleted meanwhile)."""
+    if not (valid_id(user_id) and valid_id(session_id)):
+        return None
+    if not S._IS_GCS:
+        with _LOCK:
+            s = get(app, user_id, session_id)
+            if s is None:
+                return None
+            change(s)
+            return save(s)
+    from google.api_core import exceptions as gx
+    for i in range(_TRIES):
+        blob = S._bucket().get_blob(S._blob(_ROOT, app, user_id, f"{session_id}.json").name)
+        if blob is None:
+            return None
+        generation = blob.generation
+        try:
+            s = json.loads(blob.download_as_text(if_generation_match=generation))
+            change(s)
+            s["lastUpdateTime"] = time.time()
+            blob.upload_from_string(json.dumps(s), content_type="application/json", if_generation_match=generation)
+            return s
+        except (gx.PreconditionFailed, gx.NotFound, gx.TooManyRequests):     # changed meanwhile, or written too often
+            time.sleep(min(2.0, 0.15 * 2 ** i) * (0.5 + random.random() / 2))
+    raise RuntimeError("the chat is being changed by too many requests at once")
+
+
+def add_events(session: dict, *events: dict) -> None:
+    """Append events once each (an update may be applied twice) and title the chat."""
+    have = {e.get("id") for e in session["events"]}
+    session["events"] += [e for e in events if e["id"] not in have]
+    if not session.get("title"):
+        first = next((e for e in session["events"] if e["author"] == "user"), None)
+        if first:
+            session["title"] = " ".join(first["content"]["parts"][0]["text"].split())[:80]
 
 
 def create(app: str, user_id: str, state: dict | None = None) -> dict:
@@ -61,7 +114,8 @@ def get(app: str, user_id: str, session_id: str) -> dict | None:
         blob = S._blob(_ROOT, app, user_id, f"{session_id}.json")
         return json.loads(blob.download_as_text()) if blob.exists() else None
     p = _local(app, user_id, session_id)
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+    with _LOCK:
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
 def delete(app: str, user_id: str, session_id: str) -> bool:
@@ -163,13 +217,15 @@ def list_for(app: str, user_id: str) -> list[dict]:
             if rest.endswith(".json") and "/" not in rest:      # not an uploaded file in <session>_files/
                 out.append(json.loads(blob.download_as_text()))
     else:
-        out = [json.loads(p.read_text(encoding="utf-8")) for p in _local(app, user_id).glob("*.json")]
+        with _LOCK:
+            out = [json.loads(p.read_text(encoding="utf-8")) for p in _local(app, user_id).glob("*.json")]
     for s in out:
         s["events"] = []
     return sorted(out, key=lambda s: s.get("lastUpdateTime") or 0, reverse=True)
 
 
-def event(author: str, text: str, invocation_id: str) -> dict:
+def event(author: str, text: str, invocation_id: str, metadata: dict | None = None) -> dict:
     """One ADK-shaped event: the user's message (author "user") or an agent's reply."""
     return {"id": uuid.uuid4().hex[:8], "invocationId": invocation_id, "author": author, "timestamp": time.time(),
-            "content": {"role": "user" if author == "user" else "model", "parts": [{"text": text}]}}
+            "content": {"role": "user" if author == "user" else "model", "parts": [{"text": text}]},
+            **({"metadata": metadata} if metadata else {})}

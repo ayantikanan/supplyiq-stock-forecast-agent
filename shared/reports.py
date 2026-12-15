@@ -218,12 +218,14 @@ def build_summary(run_id: str) -> dict:
             sku_units = float(r.get("Units") or 0)   # NOT `units` — that's the plan total
             drug = float(r.get("Avg_Unit_COGS") or 0)
             fr = float(r.get("Avg_Unit_Commute") or 0)
-            lr = lanes[lanes["SKU"] == r.get("SKU")] if not lanes.empty else pd.DataFrame()
+            # freight by lane, when the sheets carry it (the column is optional)
+            lf = (lanes.loc[lanes["SKU"] == r.get("SKU"), "Unit_Commute_Cost"].dropna()
+                  if "Unit_Commute_Cost" in lanes.columns else pd.Series(dtype=float))
             drug_costs.append({
                 "sku": r.get("SKU"), "product": r.get("Product"),
                 "drug_cost": round(drug, 2), "freight": round(fr, 2),
-                "freight_min": round(float(lr["Unit_Commute_Cost"].min()), 2) if not lr.empty else round(fr, 2),
-                "freight_max": round(float(lr["Unit_Commute_Cost"].max()), 2) if not lr.empty else round(fr, 2),
+                "freight_min": round(float(lf.min()), 2) if not lf.empty else round(fr, 2),
+                "freight_max": round(float(lf.max()), 2) if not lf.empty else round(fr, 2),
                 "landed": round(drug + fr, 2),
                 "price": round(float(r.get("Revenue") or 0) / sku_units, 2) if sku_units else 0.0})
     regional = S.obj_to_df(fc.get("regional_detail"))
@@ -568,7 +570,7 @@ def assemble_workbook(run_id: str, enable_gemini: bool = True,
 
     # Demand vs supply + supply lanes sheets
     data_all = S.obj_to_df(intake.get("data"))
-    dsm = demand_supply_monthly(data_all)
+    dsm = demand_supply_monthly(data_all)                  # split by the plan's own months, not today's date
     lanes = lanes_table(data_all)
     if not dsm.empty or not lanes.empty:
         from openpyxl import load_workbook
@@ -576,9 +578,9 @@ def assemble_workbook(run_id: str, enable_gemini: bool = True,
         wb = load_workbook(out)
         if not dsm.empty:
             ws = wb.create_sheet("Demand vs Supply", index=3)
-            fut = dsm[dsm["Month"] >= C.AS_OF_MONTH]
+            fut = demand_supply_monthly(data_all, "Forecast")
             nxt = X.write_table(ws, fut, title="Demand vs supply — forecast horizon (network, units)")
-            X.write_table(ws, dsm[dsm["Month"] < C.AS_OF_MONTH], start_row=nxt + 1,
+            X.write_table(ws, demand_supply_monthly(data_all, "History"), start_row=nxt + 1,
                           title="Demand vs supply — 5-year history (network, units)")
         if not lanes.empty:
             ws = wb.create_sheet("Supply Lanes", index=4)
@@ -783,3 +785,30 @@ def _freight_modes(run_id: str) -> dict:
         return {"lanes": freight.compare(run_id), "note": freight.RATE_CARD_NOTE}
     except Exception:  # noqa: BLE001
         return {"lanes": [], "note": ""}
+
+
+def data_quality(run_id: str) -> dict:
+    """The Data Steward's report for a plan: per file, rows loaded, rows set aside and every check raised."""
+    import re
+    intake = S.read_json(run_id, "intake.json")
+    files: dict[str, dict] = {}
+    for f in intake.get("files_loaded", []):
+        files[f] = {"file": f, "rows_loaded": 0, "rows_set_aside": 0, "issues": []}
+    for n in intake.get("notes", []):
+        m = re.match(r"^(.+?): loaded (\d+) rows", str(n))
+        if m and m.group(1) in files:
+            files[m.group(1)]["rows_loaded"] = int(m.group(2))
+    for i in intake.get("issues", []):
+        f = files.setdefault(i.get("Source", ""), {"file": i.get("Source", ""), "rows_loaded": 0, "rows_set_aside": 0, "issues": []})
+        f["issues"].append({"severity": i.get("Severity", ""), "message": i.get("Message", "")})
+        m = re.match(r"^(\d+) (?:row\(s\)|duplicate)", str(i.get("Message", "")))
+        if m and ("dropped" in i["Message"] or "duplicate" in i["Message"]):
+            f["rows_set_aside"] += int(m.group(1))
+    out = sorted(files.values(), key=lambda f: f["file"])
+    for f in out:
+        f["file"] = re.sub(r"^region_(\d+_)?", "", f["file"])
+        f["errors"] = sum(1 for x in f["issues"] if x["severity"] == "ERROR")
+        f["warnings"] = sum(1 for x in f["issues"] if x["severity"] == "WARNING")
+    return {"run_id": run_id, "files": out,
+            "rows_loaded": sum(f["rows_loaded"] for f in out), "rows_set_aside": sum(f["rows_set_aside"] for f in out),
+            "errors": sum(f["errors"] for f in out), "warnings": sum(f["warnings"] for f in out)}

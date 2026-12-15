@@ -77,7 +77,6 @@ $('arefresh').addEventListener('click', refreshAgents);
 $('aclose').addEventListener('click', closeAgents);
 $('amodal').addEventListener('click', e => { if (e.target === $('amodal')) closeAgents(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('amodal').style.display !== 'none') closeAgents(); });
-loadAgents();
 
 /* ---------- navigation: Plan / Architecture tabs + the assistant pop-up ---------- */
 const TITLES = {plan: 'Demand & supply plan', dash: 'Dashboard', data: 'Data in BigQuery', assist: 'Planning assistant', arch: 'System architecture'};
@@ -957,23 +956,25 @@ $('side').addEventListener('click', e => { if (narrow.matches && e.target.closes
 if (narrow.addEventListener) narrow.addEventListener('change', () => { document.body.classList.remove('nav-open'); $('scrim').hidden = true; initSide(); });
 initSide();
 
-/* a link to one plan (?run=<id>, from the AskAI Stock Forecast Agent via /dashboard/<id>) opens that run;
+/* a link to one plan (?run=<id>, from the AskAI Stock Forecasting Agent via /dashboard/<id>) opens that run;
    &solo=1 shows the dashboard on its own, without the side menu */
 const QS = new URLSearchParams(location.search);
 const deepRun = /^[A-Za-z0-9_-]{1,40}$/.test(QS.get('run') || '') ? QS.get('run') : null;
 if (deepRun) runId = deepRun;
-if (QS.get('solo') === '1') document.body.classList.add('solo');
+const SOLO = !!deepRun && QS.get('solo') === '1';      // only the dashboard: nothing else is loaded or reachable
+if (SOLO) { document.body.classList.add('solo'); document.title = 'Plan dashboard'; }
 
 /* open the view named in the address (#assistant), so refresh keeps your place */
 showView({'#arch': 'arch', '#dash': 'dash', '#data': 'data', '#assist': 'assist', '#assistant': 'assist'}[location.hash] || 'plan');
 
 renderGuide();
 readyText();
-loadData();
+if (!SOLO) { loadAgents(); loadData(); }
 /* first visit: open the newest finished plan, so the Plan page shows its report instead of an empty start screen.
    "New run" (top bar) still starts a fresh plan. */
 (async () => {
   const view = {'#arch': 'arch', '#dash': 'dash', '#data': 'data', '#assist': 'assist', '#assistant': 'assist'}[location.hash] || 'plan';
+  if (SOLO) return;                 // showView above already loaded this plan's dashboard
   await loadRuns();
   if (deepRun) {
     await openRun(deepRun);

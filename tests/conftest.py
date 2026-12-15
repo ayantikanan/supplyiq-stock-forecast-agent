@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 _TMP = tempfile.mkdtemp(prefix="supplyiq-tests-")
 os.environ.update({"RUN_STORE": str(Path(_TMP) / "runs"), "BQ_DATASET": "", "USE_TIMESFM": "false",
-                   "LEARN_LAYOUTS": "false", "AGENT_AUTH": "off", "PIPELINE_MODE": "mcp"})
+                   "LEARN_LAYOUTS": "false", "PLANNING_MONTH": "2026-11", "CHAT_LLM": "off", "AGENT_AUTH": "off", "PIPELINE_MODE": "mcp"})
 sys.path.insert(0, str(ROOT))
 
 import pytest  # noqa: E402

@@ -999,5 +999,5 @@ table.wichg td{white-space:normal}
 .arch2 .lk.mcp{stroke:#00a888;animation:flow 1.2s linear infinite}.arch2 .dt.mcp{fill:#00a888}
 .lg.a2a{border-top-color:var(--brand)}
 
-/* one plan's dashboard on its own (/dashboard/<run>, linked from the AskAI Stock Forecast Agent) */
-body.solo .side,body.solo .scrim,body.solo #hamb,body.solo .top .tabs,body.solo #newchat{display:none!important}
+/* one plan's dashboard on its own (/dashboard/<run>, linked from the AskAI Stock Forecasting Agent) */
+body.solo .side,body.solo .scrim,body.solo #hamb,body.solo .top .tabs,body.solo #newchat,body.solo #online,body.solo #runpill,body.solo #dlwrap{display:none!important}

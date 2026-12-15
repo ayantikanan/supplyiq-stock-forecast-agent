@@ -16,7 +16,7 @@ SA="${SA:-sop-forecast-run@${PROJECT}.iam.gserviceaccount.com}"
 BUCKET="${BUCKET:-${PROJECT}-adk-sop-runs}"
 MODEL="${MODEL:-gemini-2.5-flash}"
 BQ_DATASET="${BQ_DATASET:-${PROJECT}.supplyiq}"   # BigQuery copy of every run ("" turns it off)
-COMMON_ENV="GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=${PROJECT},GOOGLE_CLOUD_LOCATION=${REGION},GEMINI_PROJECT=${PROJECT},GEMINI_LOCATION=${REGION},ADK_MODEL=${MODEL},RUN_STORE=gs://${BUCKET},BQ_DATASET=${BQ_DATASET},BQ_LOCATION=${REGION}"
+COMMON_ENV="GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=${PROJECT},GOOGLE_CLOUD_LOCATION=${REGION},GEMINI_PROJECT=${PROJECT},GEMINI_LOCATION=${REGION},ADK_MODEL=${MODEL},RUN_STORE=gs://${BUCKET},BQ_DATASET=${BQ_DATASET},BQ_LOCATION=${REGION}${PLANNING_MONTH:+,PLANNING_MONTH=${PLANNING_MONTH}}"   # PLANNING_MONTH: demos only; unset = the current month
 
 retry(){ local n=$1 d=$2; shift 2; local i=1; while true; do "$@" && { echo "   [ok] $d"; return 0; }; [ $i -ge $n ] && { echo "   [FAIL] $d"; return 1; }; echo "   [retry $i/$n] $d"; sleep 6; i=$((i+1)); done; }
 url(){ gcloud run services describe "$1" --region "$REGION" --project "$PROJECT" --format='value(status.url)' 2>/dev/null; }
@@ -81,8 +81,18 @@ agent  adk-forecaster    "${COMMON_ENV},SERVICE_ROLE=forecaster,PUBLIC_URL=${FC}
 agent  adk-stock-planner "${COMMON_ENV},SERVICE_ROLE=stock-planner,PUBLIC_URL=${SP}"
 agent  adk-cost          "${COMMON_ENV},SERVICE_ROLE=cost,PUBLIC_URL=${CO}"
 
-echo ">> [5/6] orchestrator + UI, wired to the agents"
-deploy adk-orchestrator "${COMMON_ENV},SERVICE_ROLE=orchestrator,DATA_STEWARD_URL=${DS},FORECASTER_URL=${FC},STOCK_PLANNER_URL=${SP},COST_URL=${CO}"
+echo ">> [5/6] orchestrator: the AskAI agent API (and the web app when CLASSIC_UI=on), wired to the agents"
+# Two secrets, created with random values the first time: the key AskAI sends, and the one that signs links.
+gcloud services enable secretmanager.googleapis.com >/dev/null
+secret(){ gcloud secrets describe "$1" --project "$PROJECT" >/dev/null 2>&1 || \
+    python -c "import secrets; print(secrets.token_hex(32), end='')" | gcloud secrets create "$1" --data-file=- --project "$PROJECT" --quiet >/dev/null
+  retry 3 "secret $1 -> SA" gcloud secrets add-iam-policy-binding "$1" --project "$PROJECT" \
+    --member "serviceAccount:${SA}" --role roles/secretmanager.secretAccessor --quiet >/dev/null; }
+secret askai-api-key; secret askai-link-secret
+# CPU stays on between requests: a plan keeps building after the user closes the chat
+ORCH_EXTRA=(--set-secrets "ASKAI_API_KEY=askai-api-key:latest,LINK_SECRET=askai-link-secret:latest" --no-cpu-throttling)
+retry 5 "deploy adk-orchestrator" gcloud run deploy adk-orchestrator "${COMMON[@]}" --no-invoker-iam-check "${ORCH_EXTRA[@]}" \
+  --set-env-vars "${COMMON_ENV},SERVICE_ROLE=orchestrator,CLASSIC_UI=${CLASSIC_UI:-off},DATA_STEWARD_URL=${DS},FORECASTER_URL=${FC},STOCK_PLANNER_URL=${SP},COST_URL=${CO}" --quiet >/dev/null
 ORCH=$(url adk-orchestrator)
 
 echo ">> [6/6] done"
@@ -91,5 +101,5 @@ echo "   data-steward : $DS"
 echo "   forecaster   : $FC"
 echo "   stock-planner: $SP"
 echo "   cost         : $CO"
-echo "   UI (open)    : $ORCH"
+echo "   AskAI agent  : $ORCH/askai   (key: gcloud secrets versions access latest --secret askai-api-key --project $PROJECT)"
 echo "   agents       : $([ "$PRIVATE_AGENTS" = "1" ] && echo "private (ID token from ${SA} required)" || echo "public")"
