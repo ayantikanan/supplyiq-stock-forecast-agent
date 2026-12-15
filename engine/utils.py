@@ -35,3 +35,9 @@ def safe_div(a: float, b: float, default: float = 0.0) -> float:
         return a / b
     except (TypeError, ZeroDivisionError):
         return default
+
+
+def month_name(ym: str) -> str:
+    """'2026-11' -> 'Nov 2026'."""
+    y, m = str(ym)[:7].split("-")
+    return f"{'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()[int(m) - 1]} {y}"

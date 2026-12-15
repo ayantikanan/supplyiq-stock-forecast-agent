@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import socket
 import threading
 import time
 
@@ -58,6 +59,11 @@ def run_all() -> None:
     """Single process: start the four A2A agents on localhost, then the UI."""
     from agents.common import A2A_PORTS, AGENT_CARD_WELL_KNOWN_PATH
     host = os.environ.get("A2A_HOST", "127.0.0.1")
+    for port in [*A2A_PORTS.values(), PORT]:       # a port held by another program would answer in an agent's place
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                raise SystemExit(f"Port {port} is already in use by another program. Stop it, or choose other ports: "
+                                 "A2A_BASE_PORT=8201 for the agents, PORT=8090 for the UI.")
     for role, module in REMOTE_AGENTS.items():
         port = A2A_PORTS[role]
         os.environ["PORT"] = str(port)            # the agent card advertises this port

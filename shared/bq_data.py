@@ -16,6 +16,7 @@ import io
 
 import pandas as pd
 
+from engine import config as C
 from shared import bq_store
 
 _LATEST = """
@@ -130,3 +131,66 @@ def with_current_data(files: list[tuple[str, bytes]], pm_bytes: bytes | None):
     added = [("bq_" + n if n in names else n, b) for n, b in missing]   # never clash with an upload's name
     use_pm = pm_bytes is None and bq_pm is not None
     return files + added, (bq_pm if use_pm else pm_bytes), [region_of(n) for n, _ in missing], use_pm
+
+
+# --------------------------------------------------------------------------- #
+# The chat agent's inputs: the files of this message, then this chat's earlier plan, then the
+# shared company data
+# --------------------------------------------------------------------------- #
+def plan_regions(run_id: str) -> dict[str, pd.DataFrame]:
+    """A finished plan's cleaned rows, per region (what the Data Steward kept of its inputs)."""
+    from shared import run_store as S
+    data = S.obj_to_df(S.read_json(run_id, "intake.json").get("data"))
+    if data.empty or "Region" not in data:
+        return {}
+    data = data[[c for c in data.columns if c not in _DROP and c != "__source_file"]]
+    return {str(r): part for r, part in data.groupby("Region")}
+
+
+def has_plan_months(part: pd.DataFrame) -> bool:
+    return "Month" not in part or str(part["Month"].astype(str).str[:7].max()) >= C.planning_month()
+
+
+def _sheet_has_plan_months(xlsx: bytes) -> bool:
+    try:
+        return has_plan_months(pd.read_excel(io.BytesIO(xlsx)))
+    except Exception:  # noqa: BLE001 - unreadable here: the Data Steward reports it
+        return True
+
+
+def fill_gaps(files: list[tuple[str, bytes]], have: set[str], pm: bytes | None, prior_run: str | None = None):
+    """Complete an upload. `have` = the regions `files` already cover. Returns (files, product
+    master, sources) with sources = {"regions": {region: "upload" | "previous_plan" | "shared_data"},
+    "master": the same or None, and, only when there are any,
+    "outdated": [regions left out because all their months are past]}."""
+    from shared import run_store as S
+    files, regions = list(files), {r: "upload" for r in sorted(have)}
+    pm_from, outdated = "upload" if pm else None, set()
+    if prior_run:
+        for region, part in plan_regions(prior_run).items():
+            if region in regions:
+                continue
+            if not has_plan_months(part):
+                outdated.add(region)                       # the shared company data may have newer months
+                continue
+            files.append((f"region_{region}.xlsx", _xlsx(part)))
+            regions[region] = "previous_plan"
+        path = None if pm else S.local_master_path(prior_run)
+        if path is not None:
+            pm, pm_from = path.read_bytes(), "previous_plan"
+    shared, shared_pm = current_inputs()
+    for name, data in shared:
+        region = name[len("region_"):-len(".xlsx")]
+        if region in regions:
+            continue
+        if not _sheet_has_plan_months(data):
+            outdated.add(region)
+            continue
+        files.append((name, data))
+        regions[region] = "shared_data"
+    if pm is None and shared_pm is not None:
+        pm, pm_from = shared_pm, "shared_data"
+    sources = {"regions": regions, "master": pm_from}
+    if outdated - set(regions):
+        sources["outdated"] = sorted(outdated - set(regions))
+    return files, pm, sources

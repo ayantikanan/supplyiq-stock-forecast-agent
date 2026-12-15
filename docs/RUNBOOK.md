@@ -27,6 +27,8 @@ Google Cloud, with statistical forecasts, reorder maths, freight choices and a p
       `adk-data-steward`, `adk-forecaster`, `adk-stock-planner`, `adk-cost`; set back to 0 afterwards).
 - [ ] Reset the data: upload all of `data/demo_uploads/A_all_regions_mixed_formats/` and run. Expected:
       6 regions, 11 products, 177,049 units, $5,046,997 revenue.
+- [ ] All figures in this runbook need `PLANNING_MONTH=2026-11` on every service (deploy with
+      `PLANNING_MONTH=2026-11 bash deploy/deploy_multi.sh`). Without it a plan starts in the current month.
 - [ ] Run once more with **Run all agents** (this warms the TimesFM cache: the second run's forecast takes about 1 s instead of about 30 s).
 - [ ] Have the demo files ready in a file explorer window: sets B, C, D, E under `data/demo_uploads/`.
 - [ ] Browser zoom at 90%, notifications off, a second tab on the Dashboard as a fallback.
@@ -126,6 +128,19 @@ Good questions:
 | How accurate is the forecast? | Backtest median WAPE about 8% on the demo data; shown per region on the Dashboard |
 | Who can call the agents? | Only the orchestrator's service account (Cloud Run IAM + ID tokens) |
 | Where is the data? | BigQuery dataset `supplyiq`, bucket `qi-ai-sbx-adk-sop-runs` |
+
+## The same demo in chat (AskAI)
+
+Start with `ASKAI_DEMO=on` and open `/askai-demo`. Pick **Stock Forecasting Agent**, then:
+
+1. "What should I upload?": the columns, formats and two templates.
+2. Attach the 7 files of set A: each is checked, then say "yes".
+3. The five steps run, then the summary with the dashboard link and the files.
+4. "What is the summary document?", "give me the summary in Excel".
+5. Attach `1 LATAM tender update.csv` and say "build plan": the other five regions come from the plan in this chat.
+   Units go from 177,049 to 178,633.
+
+Questions need `gcloud auth application-default login` when running locally. If a link says it expired, ask for it again in the chat.
 
 ## 8. If something goes wrong
 

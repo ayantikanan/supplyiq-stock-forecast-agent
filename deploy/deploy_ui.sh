@@ -6,6 +6,11 @@
 #
 #   bash deploy/deploy_ui.sh          (Git Bash on Windows, or any bash)
 #
+# Changes under engine/ or agents/ also run in the four agent services: use deploy_multi.sh for those.
+# First deploy of the AskAI agent: run deploy_multi.sh once, it creates the two secrets (ASKAI_API_KEY,
+# LINK_SECRET) and sets CLASSIC_UI=off. Without LINK_SECRET, links stop working when an instance stops.
+#   PREVIEW=1 bash deploy/deploy_ui.sh     test a new version at its own address first
+#
 # Needs: gcloud signed in (gcloud auth login) with deploy rights on the project.
 set -euo pipefail
 cd "$(dirname "$0")/.."                       # repo root (build context)
@@ -35,8 +40,15 @@ gcloud builds submit "$(bash deploy/make_source.sh)" --config deploy/cloudbuild.
   --project "$PROJECT" --region "$REGION" --gcs-source-staging-dir "gs://${PROJECT}_${REGION}_cloudbuild/source" \
   | tail -1
 
+# PREVIEW=1: a new revision that gets no traffic, at its own test address; the live service is untouched.
+EXTRA=()
+if [ "${PREVIEW:-0}" = "1" ]; then EXTRA=(--no-traffic --tag preview); fi
 echo ">> [3/3] deploying ${SERVICE} (keeps its existing settings and env vars)"
-gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --project "$PROJECT" --quiet 2>&1 | tail -2
+gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --project "$PROJECT" ${EXTRA[@]+"${EXTRA[@]}"} --quiet 2>&1 | tail -3
+if [ "${PREVIEW:-0}" = "1" ]; then
+  echo ">> Preview only: test the address above, then send it the traffic:"
+  echo "   gcloud run services update-traffic ${SERVICE} --to-latest --region ${REGION} --project ${PROJECT}"
+fi
 
 URL="$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" --format='value(status.url)')"
 echo ">> done. Open ${URL}  (Ctrl+F5 to skip the browser cache)"

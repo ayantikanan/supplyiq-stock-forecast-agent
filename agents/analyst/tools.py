@@ -30,8 +30,13 @@ def compare_plans(run_id: str, previous_run_id: str = "") -> str:
     freight mode switches, regions added or removed and big Region x SKU volume changes."""
     from shared import diff
     if not previous_run_id:
-        from ui.app import previous_run
-        previous_run_id = previous_run(run_id) or ""
+        from shared import run_store as S
+        recorded = S.read_json(run_id, "changes.json")
+        if "base" in recorded:                     # the plan this one was compared with when it was built
+            previous_run_id = recorded["base"] or ""
+        else:
+            from ui.app import previous_run
+            previous_run_id = previous_run(run_id) or ""
     if not previous_run_id:
         return "This is the first plan: there is no earlier plan to compare with."
     return diff.as_text(diff.diff_runs(previous_run_id, run_id))
@@ -78,3 +83,14 @@ def compare_freight_modes(run_id: str, product: str = "", region: str = "") -> s
     short; otherwise the fastest, flagged late), the need-by month, the plan units on the lane and the extra freight cost of the
     suggested mode over the plan months, plus a note that the rates are indicative."""
     return freight.as_text(freight.compare(run_id, product, region))
+
+
+def data_quality(run_id: str) -> str:
+    """What was found in the uploaded files of this run_id's plan: per file, the rows loaded, the rows
+    set aside, and every error, warning and note raised while reading it."""
+    q = reports.data_quality(run_id)
+    lines = [f"{q['rows_loaded']:,} rows loaded, {q['rows_set_aside']:,} set aside, {q['errors']} errors, {q['warnings']} warnings."]
+    for f in q["files"]:
+        lines.append(f"FILE {f['file']}: {f['rows_loaded']:,} rows loaded, {f['rows_set_aside']:,} set aside")
+        lines += [f"  - {i['severity']}: {i['message']}" for i in f["issues"]]
+    return "\n".join(lines)[:12000]

@@ -3,7 +3,7 @@
     export(run_id, fmt) -> (bytes, media type, file name)
 
     xlsx   the full consolidated workbook (12 formatted sheets)              - default
-    pdf    a printable report: headline figures, demand by region, product economics,
+    pdf    a printable report: executive summary, headline figures, demand by region, product economics,
            supply risk, the consensus plan, and the consolidated plan-horizon rows
     csv    the consolidated data, one row per region x product x month (all fields)
     json   the consolidated data + summary, consensus plan, supply risk and costs
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -108,6 +109,16 @@ def _pdf(run_id: str) -> bytes:
            pct(k["fill_rate"]), n0(k["shortfall"]), str(k["high_risk"])]]
     kt = table(kp, num_from=0, font=9); kt.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER"), ("FONTNAME", (0, 1), (-1, 1), "Helvetica-Bold"), ("FONTSIZE", (0, 1), (-1, 1), 11)]))
     story += [kt]
+
+    text = (reports.narrative_for(run_id) or {}).get("text") or ""
+    if text:
+        from xml.sax.saxutils import escape
+        body = ParagraphStyle("body", parent=ss["Normal"], fontSize=9, leading=12.5, spaceAfter=3)
+        story += [Paragraph("Executive summary", H2)]
+        for ln in (x.strip() for x in text.splitlines()):
+            if ln:
+                ln = escape(re.sub(r"[*#`]+", "", ln).strip())
+                story.append(Paragraph(f"<b>{ln}</b>" if re.fullmatch(r"[A-Z][A-Z &amp;/()-]{3,}:?.{0,40}", ln) else ln, body))
 
     tot = sum(r["units"] for r in d["region"]) or 1
     story += [Paragraph("Planned demand by region", H2),

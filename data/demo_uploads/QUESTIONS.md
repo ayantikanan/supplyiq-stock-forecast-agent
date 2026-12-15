@@ -1,6 +1,6 @@
 # Questions for the Assistant (demo)
 
-Expected answers are for today's plan (6 regions, Nov 2026 – Apr 2027). Each one was
+Expected answers are for the plan with `PLANNING_MONTH=2026-11` (6 regions, Nov 2026 – Apr 2027). Each one was
 asked on the live system on 8 Dec 2026, and all 15 were answered correctly.
 After uploading set B (`B_what_if_scenarios`) the numbers change: see the end of this file.
 

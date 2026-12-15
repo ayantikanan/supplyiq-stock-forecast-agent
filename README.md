@@ -120,6 +120,25 @@ pip install -r requirements.txt
 python serve.py          # agents on :8101-8104 (A2A), their MCP tool servers on :9101-9104 (HTTP), UI on :8080
 ```
 
+## The AskAI chat agent
+
+In production SupplyIQ is one agent in AskAI, the **Stock Forecasting Agent**: everything (upload, build,
+dashboard, files, questions) happens in the chat. API guide for the UI team:
+[docs/ASKAI_INTEGRATION.md](docs/ASKAI_INTEGRATION.md). Code: `ui/askai.py` (the agent), `ui/intents.py` (what a message
+asks for), `shared/session_store.py`, `shared/links.py` (signed links), `shared/precheck.py` (upload checks).
+
+Try it locally, with a look-alike of the AskAI chat at http://localhost:8080/askai-demo :
+
+```powershell
+$env:ASKAI_DEMO = "on"; .venv\Scripts\python.exe serve.py
+```
+
+A plan starts in the current month. For the demo figures in `data/demo_uploads` also set
+`$env:PLANNING_MONTH = "2026-11"`.
+
+Ports taken? Set `A2A_BASE_PORT=8201` and/or `PORT=8090`. Answers to questions need
+`gcloud auth application-default login`; everything else works without it.
+
 ## Configuration
 
 | Env var | Meaning |
@@ -129,6 +148,15 @@ python serve.py          # agents on :8101-8104 (A2A), their MCP tool servers on
 | `PUBLIC_URL` | an agent's own URL, advertised in its A2A agent card |
 | `DATA_STEWARD_URL` … `COST_URL` | where the orchestrator finds each agent |
 | `ADK_MODEL` | Gemini model (default `gemini-2.5-flash`) |
+| `ASKAI_API_KEY` | key AskAI must send (unset = open) |
+| `LINK_SECRET`, `LINK_TTL_DAYS` | signs dashboard, file and upload links; days they work (default 7) |
+| `PLANNING_MONTH` | first month of new plans, e.g. `2026-11`. Unset = the current month. Set it for demos only, and on every service |
+| `CLASSIC_UI` | `off` hides the original web app and its endpoints (production); default `on` |
+| `ASKAI_DEMO` | `on` serves the local reference chat at `/askai-demo` |
+| `ASKAI_CORS_ORIGINS` | comma-separated origins, only if the AskAI page calls the API from the browser |
+| `ASKAI_AGENT_NAME` | default `Stock Forecasting Agent` |
+| `CHAT_LLM` | `off` turns off Gemini for routing and pre-plan answers |
+| `A2A_BASE_PORT` | first of the four local agent ports (default 8101) |
 
 ## Notes
 - Services are public for the demo (`--no-invoker-iam-check`). For production add Cloud

@@ -22,7 +22,7 @@ from agents.analyst.agent import root_agent as analyst_agent
 from agents.common import NEEDS, PIPELINE_ORDER, PRODUCES, ROLES, stages
 from agents.orchestrator import mcp_pipeline
 from agents.orchestrator.agent import build_orchestrator, remote_agent
-from shared import bq_data, bq_store, convert, reports
+from shared import bq_data, bq_store, convert, links, reports
 from ui import guards
 from shared.cloud_log import get_logger
 
@@ -33,6 +33,44 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 app = FastAPI(title="SupplyIQ — S&OP ADK fleet")
 STATIC = Path(__file__).resolve().parent / "static"
+
+
+def classic_ui() -> bool:
+    """The original web app (Plan, Data, Assistant pages and their endpoints). CLASSIC_UI=off in
+    production: only the AskAI agent API, a plan's dashboard and its files are served then."""
+    return os.environ.get("CLASSIC_UI", "on").lower() not in ("off", "0", "false")
+
+
+_OPEN = ("/askai/", "/dashboard/", "/static/", "/.well-known/")
+_OPEN_EXACT = {"/askai", "/askai-demo", "/healthz", "/favicon.ico"}
+_WITH_TOKEN = {"/", "/api/dashboard", "/api/whatif"}        # what one plan's dashboard page uses
+
+
+class ClassicGate:
+    """With CLASSIC_UI=off, refuse everything but the routes above; the dashboard's own calls need
+    the signed token of the plan they name (?run_id= or ?run=, and ?t=)."""
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and not classic_ui():
+            path = scope["path"]
+            if not (path in _OPEN_EXACT or path.startswith(_OPEN)):
+                q = Request(scope).query_params
+                if path not in _WITH_TOKEN or not links.verify("plan", q.get("run_id") or q.get("run") or "", q.get("t")):
+                    from ui.askai import expired
+                    refuse = expired() if path == "/" and q.get("t") else JSONResponse({"detail": "Not found"}, status_code=404)
+                    await refuse(scope, receive, send)
+                    return
+        await self.app(scope, receive, send)
+
+
+app.add_middleware(ClassicGate)
+_origins = [o.strip() for o in os.environ.get("ASKAI_CORS_ORIGINS", "").split(",") if o.strip()]
+if _origins:      # only needed when the AskAI page calls this API from the browser itself
+    from fastapi.middleware.cors import CORSMiddleware
+    app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST", "DELETE"],
+                       allow_headers=["Authorization", "Content-Type", "X-API-Key"], expose_headers=["Retry-After", "Content-Disposition"])
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 _session_service = InMemorySessionService()
 
@@ -64,17 +102,28 @@ def index():
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/askai-demo", include_in_schema=False)
+def askai_demo():
+    """A local look-alike of the AskAI chat, using only the documented agent API (ASKAI_DEMO=on)."""
+    if os.environ.get("ASKAI_DEMO", "off").lower() not in ("on", "1", "true"):
+        return JSONResponse({"detail": "Not found"}, status_code=404)
+    return FileResponse(STATIC / "askai_demo" / "index.html")
+
+
 @app.get("/dashboard/{run_id}", include_in_schema=False)
-def dashboard_page(run_id: str):
-    """One plan's dashboard on its own page (the AskAI Stock Forecast Agent links here; it opens
-    in a new tab): the app opened on that run's Dashboard, without the side menu."""
+def dashboard_page(run_id: str, t: str = ""):
+    """One plan's dashboard on its own page (the AskAI Stock Forecasting Agent links here with a
+    signed token; it opens in a new tab): the app opened on that run's Dashboard, without the menu."""
     from fastapi.responses import HTMLResponse, RedirectResponse
+    from ui.askai import expired
+    if not links.verify("plan", run_id, t):
+        return expired()
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", run_id) or not S.has_json(run_id, "forecast.json"):
         return HTMLResponse("<!DOCTYPE html><title>Plan not found</title><body style='font-family:sans-serif;padding:40px'>"
                             "<h2>Plan not found</h2><p>This dashboard link points to a plan that does not exist "
                             "(or was removed). Build the plan again in the chat to get a new link.</p></body>",
                             status_code=404)
-    return RedirectResponse(f"../?run={run_id}&solo=1#dash", status_code=302)
+    return RedirectResponse(f"../?run={run_id}&solo=1&t={t}#dash", status_code=302)
 
 
 @app.get("/.well-known/agent-card.json", include_in_schema=False)
@@ -404,8 +453,9 @@ async def _run_stages(run_id: str, roles: list[str], direct: bool = False, stats
         raise RuntimeError("no reply from " + ", ".join(ROLES[r][0] for r in missing))
 
 
-async def _finish_workbook(run_id: str, note: str, stats: dict | None = None):
-    """Assemble the workbook (+ Gemini narrative), store it, and report it."""
+async def _finish_workbook(run_id: str, note: str, stats: dict | None = None, base_run: str | None = None):
+    """Assemble the workbook (+ Gemini narrative), store it, and report it. `base_run`: the plan to
+    compare with (None: the one before it in the history; "": none)."""
     global LAST_RUN_ID
     yield _line({"type": "step", "key": "workbook", "state": "running",
                  "text": "Assembling the workbook & writing the executive narrative (Gemini)"})
@@ -423,19 +473,19 @@ async def _finish_workbook(run_id: str, note: str, stats: dict | None = None):
     ai["total"] = ai["pipeline"] + ai["narrative"]
     bq_store.append_later("run_events", run_id, {"ts": _now(), "event": "ai_calls", "agent": "orchestrator",
                                                  "state": "done", "message": json.dumps(ai)})
-    changes = await asyncio.to_thread(_record_changes, run_id)
+    changes = await asyncio.to_thread(_record_changes, run_id, base_run)
     yield _line({"type": "step", "key": "workbook", "state": "done",
                  "text": f"Workbook ready — {len(data) // 1024} KB{note}"})
     yield _line({"type": "done", "run_id": run_id, "workbook": True, "ai_calls": ai, "changes": changes})
 
 
-def _record_changes(run_id: str) -> dict:
+def _record_changes(run_id: str, base_run: str | None = None) -> dict:
     """Version history: what changed against the plan before this one (shared/diff.py, no
     LLM), kept with the run (changes.json) and in BigQuery run_events (event=changes) so the
     History list can show it without recomputing. Best-effort."""
     from shared import diff
     try:
-        base = previous_run(run_id)
+        base = previous_run(run_id) if base_run is None else base_run
         if not base:
             out = {"base": None, "headline": "First plan: nothing to compare yet.", "items": 0}
         else:
@@ -635,28 +685,7 @@ def data_quality(run_id: str | None = None):
     run_id = run_id or _default_run()
     if not run_id or not S.has_json(run_id, "intake.json"):
         return JSONResponse({"error": "No plan yet."}, status_code=404)
-    intake = S.read_json(run_id, "intake.json")
-    files: dict[str, dict] = {}
-    for f in intake.get("files_loaded", []):
-        files[f] = {"file": f, "rows_loaded": 0, "rows_set_aside": 0, "issues": []}
-    for n in intake.get("notes", []):
-        m = re.match(r"^(.+?): loaded (\d+) rows", str(n))
-        if m and m.group(1) in files:
-            files[m.group(1)]["rows_loaded"] = int(m.group(2))
-    for i in intake.get("issues", []):
-        f = files.setdefault(i.get("Source", ""), {"file": i.get("Source", ""), "rows_loaded": 0, "rows_set_aside": 0, "issues": []})
-        f["issues"].append({"severity": i.get("Severity", ""), "message": i.get("Message", "")})
-        m = re.match(r"^(\d+) (?:row\(s\)|duplicate)", str(i.get("Message", "")))
-        if m and ("dropped" in i["Message"] or "duplicate" in i["Message"]):
-            f["rows_set_aside"] += int(m.group(1))
-    out = sorted(files.values(), key=lambda f: f["file"])
-    for f in out:
-        f["file"] = re.sub(r"^region_(\d+_)?", "", f["file"])
-        f["errors"] = sum(1 for x in f["issues"] if x["severity"] == "ERROR")
-        f["warnings"] = sum(1 for x in f["issues"] if x["severity"] == "WARNING")
-    return {"run_id": run_id, "files": out,
-            "rows_loaded": sum(f["rows_loaded"] for f in out), "rows_set_aside": sum(f["rows_set_aside"] for f in out),
-            "errors": sum(f["errors"] for f in out), "warnings": sum(f["warnings"] for f in out)}
+    return reports.data_quality(run_id)
 
 
 _DIFFS: dict[tuple[str, str], dict] = {}     # finished runs never change, so a comparison can be kept
@@ -702,7 +731,8 @@ async def whatif_api(request: Request):
         body = await request.json()
     except Exception:  # noqa: BLE001 - an empty body means "the defaults"
         body = {}
-    run_id = body.get("run_id") or _default_run()
+    # the address names the plan on a signed dashboard page: the body can't switch to another one
+    run_id = request.query_params.get("run_id") or body.get("run_id") or _default_run()
     if not run_id or not S.has_json(run_id, "forecast.json"):
         return JSONResponse({"error": "No finished plan to try settings on."}, status_code=404)
     try:
@@ -716,32 +746,15 @@ async def whatif_api(request: Request):
 @app.post("/api/preview")
 async def preview(regions: list[UploadFile] = File(...), product_master: UploadFile | None = File(None)):
     """What the Data Steward will see in these files, before anything runs."""
-    import tempfile
-
-    from engine import intake
+    from shared import precheck
     try:
         files, _, notes = await _read_uploads(regions, None)
     except ValueError as exc:
         return {"ok": False, "errors": 1, "warnings": 0, "issues": [str(exc)]}
-    with tempfile.TemporaryDirectory() as tmp:
-        for name, data in files:
-            (Path(tmp) / name).write_bytes(data)
-        res = await asyncio.to_thread(intake.run, Path(tmp))
-    d = res.data
-    errors = sum(1 for x in res.issues if x.get("Severity") == "ERROR")
-    warnings = sum(1 for x in res.issues if x.get("Severity") == "WARNING")
-    if d.empty:
-        return {"ok": False, "errors": errors, "warnings": warnings,
-                "issues": [x["Message"] for x in res.issues][:4]}
-    fut = d[d["Horizon"] == "Forecast"] if "Horizon" in d else d
-    return {"ok": True, "files": len(res.files_loaded), "regions": int(d["Region"].nunique()),
-            "skus": int(d["SKU"].nunique()), "rows": int(len(d)),
-            "first": str(d["Month"].min()), "last": str(d["Month"].max()),
-            "cycle": str(fut["Month"].min()) if not fut.empty else "",
-            "forecast_months": int(fut["Month"].nunique()) if not fut.empty else 0,
-            "product_master": bool(product_master is not None and product_master.filename),
-            "converted": notes,
-            "errors": errors, "warnings": warnings, "issues": [x["Message"] for x in res.issues][:4]}
+    out = await asyncio.to_thread(precheck.preview, files)
+    if out["ok"]:
+        out |= {"product_master": bool(product_master is not None and product_master.filename), "converted": notes}
+    return out
 
 
 def _full_run(files: list[tuple[str, bytes]], pm_bytes: bytes | None, added: list[str] | None = None,
@@ -763,7 +776,7 @@ def full_run_lines(run_id: str, files: list[tuple[str, bytes]], pm_bytes: bytes 
             stats: dict = {}
             async for ln in _run_stages(run_id, list(PIPELINE_ORDER), stats=stats):
                 yield ln
-            async for ln in _finish_workbook(run_id, f", {len(files)} regional sheet(s)", stats):
+            async for ln in _finish_workbook(run_id, f", {len(files)} regional sheet(s)", stats, (extra or {}).get("base_run")):
                 yield ln
         except Exception as exc:  # pragma: no cover
             yield _line({"type": "error", "text": f"{type(exc).__name__}: {exc}"})
@@ -964,6 +977,8 @@ async def ask_stream(payload: dict):
 # --------------------------------------------------------------------------- #
 # SupplyIQ as an agent in AskAI (agent-catalog chat app): its agent API under /askai
 # --------------------------------------------------------------------------- #
-from ui.askai import router as askai_router  # noqa: E402 - needs the helpers above
+from ui.askai import public as askai_links  # noqa: E402 - needs the helpers above
+from ui.askai import router as askai_router  # noqa: E402
 
 app.include_router(askai_router, prefix="/askai", tags=["askai"])
+app.include_router(askai_links, prefix="/askai", tags=["askai links"])

@@ -22,7 +22,7 @@ from collections import defaultdict, deque
 from fastapi import HTTPException, Request
 
 WINDOW = 60.0
-DEFAULTS = {"run": (6, 30), "ask": (20, 120), "whatif": (60, 300)}
+DEFAULTS = {"run": (6, 30), "ask": (20, 120), "whatif": (60, 300), "upload": (30, 200)}
 
 
 def _limits(name: str) -> tuple[int, int]:
@@ -80,7 +80,12 @@ class Limiter:
             return 0.0
 
     async def __call__(self, request: Request) -> None:
-        wait = self.check(caller(request))
+        self.enforce(caller(request))
+
+    def enforce(self, who: str) -> None:
+        """Count one request for `who`; HTTP 429 when over the limit. The chat agent passes the user
+        id: behind the AskAI backend every user arrives from the same address."""
+        wait = self.check(who)
         if wait:
             raise HTTPException(status_code=429, headers={"Retry-After": str(int(wait) + 1)},
                                 detail=f"Too many {self.name} requests: please wait {int(wait) + 1} s and try again.")
@@ -89,3 +94,4 @@ class Limiter:
 RUN = Limiter("run")          # full pipeline runs and single-agent runs (agents + BigQuery + Gemini summary)
 ASK = Limiter("ask")          # Assistant / AskAI questions (Gemini)
 WHATIF = Limiter("whatif")    # what-if reruns (CPU only)
+UPLOAD = Limiter("upload")    # files added to a chat (converted and checked: CPU)

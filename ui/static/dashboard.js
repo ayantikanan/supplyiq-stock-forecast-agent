@@ -11,6 +11,8 @@
    order, a region always keeps its colour; risk = status colour + text label; tooltip on
    every chart; a "Table" toggle with the exact numbers on every chart. */
 (function () {
+  // a plan opened from a chat link carries a signed token (?t=): its calls must send it
+  const T = new URLSearchParams(location.search).get('t'), TOKEN = T ? '&t=' + encodeURIComponent(T) : '';
   const SER = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17'];
   const C = {grid: '#eef0f3', axis: '#6b7280', text: '#374151', muted: '#9ca3af', base: '#9ca3af',
              good: '#0aac23', warning: '#fbb315', critical: '#dc3c3d', other: '#aab4c3'};
@@ -484,7 +486,7 @@
     const seq = ++wiSeq, out = el('wiout');
     out.classList.add('busy');
     try {
-      const r = await fetch('api/whatif', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({run_id: D.run_id,
+      const r = await fetch('api/whatif?run_id=' + encodeURIComponent(D.run_id) + TOKEN, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({run_id: D.run_id,
         demand_scale: +el('wi_demand').value / 100, service_level: +el('wi_sl').value / 100, review_days: +el('wi_rev').value, lead_time_delta_days: +el('wi_lead').value})});
       const w = await r.json(); if (seq !== wiSeq) return;
       if (!r.ok || w.error) { out.innerHTML = '<div class="muted">' + esc(w.error || w.detail || 'What-if failed.') + '</div>'; return; }
@@ -509,7 +511,7 @@
     if (loadedFor === key) return;
     el('dashstate').textContent = 'Loading…'; el('dashstate').hidden = false; el('dashbody').hidden = true;
     try {
-      const r = await fetch('api/dashboard' + (runId ? '?run_id=' + encodeURIComponent(runId) : ''));
+      const r = await fetch('api/dashboard?run_id=' + encodeURIComponent(runId || '') + TOKEN);
       const d = await r.json();
       if (!r.ok || d.error) { el('dashstate').textContent = d.error === 'No plan yet.' ? 'No plan yet. Run a consolidation (or try the demo data) on the Plan page.' : (d.error || 'Could not load the dashboard.'); return; }
       if (!d.facts || !d.facts.rows.length) { el('dashstate').textContent = 'This run has no row-level data to chart. Run the analysis again on the Plan page.'; return; }

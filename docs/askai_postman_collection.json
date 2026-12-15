@@ -1,0 +1,306 @@
+{
+  "info": {
+    "name": "Stock Forecasting Agent (AskAI)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Set base_url, api_key and user_id, then run from top to bottom. See docs/ASKAI_INTEGRATION.md."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080/askai"
+    },
+    {
+      "key": "api_key",
+      "value": ""
+    },
+    {
+      "key": "user_id",
+      "value": "john.smith@example.com"
+    },
+    {
+      "key": "session_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health",
+        "description": "",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "2. About the agent",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/",
+        "description": "",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "3. Start a chat",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/create_session",
+        "description": "Saves session_id for the next calls.",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"user_id\": \"{{user_id}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('session_id', pm.response.json().data.session.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Greeting",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/query",
+        "description": "",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"Hi\"\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Upload files",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/upload/{{user_id}}/{{session_id}}",
+        "description": "Choose the files in data/demo_uploads/A_all_regions_mixed_formats.",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "files",
+              "type": "file",
+              "src": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. Build the plan (stream)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/query/stream",
+        "description": "Server-Sent Events, one to two minutes.",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"build plan\"\n}"
+        }
+      }
+    },
+    {
+      "name": "7. Ask a question",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/query",
+        "description": "",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"Which products may run out?\"\n}"
+        }
+      }
+    },
+    {
+      "name": "8. Get the dashboard link",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/query",
+        "description": "",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"open the dashboard\"\n}"
+        }
+      }
+    },
+    {
+      "name": "9. Get the summary in Excel",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/query",
+        "description": "",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"user_id\": \"{{user_id}}\",\n  \"session_id\": \"{{session_id}}\",\n  \"message\": \"give me the summary in excel\"\n}"
+        }
+      }
+    },
+    {
+      "name": "10. Read the chat",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/get_session/{{user_id}}/{{session_id}}",
+        "description": "",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "11. List the user's chats",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/list_sessions/{{user_id}}",
+        "description": "",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "12. List the chat's files",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/list_artifacts/{{user_id}}/{{session_id}}",
+        "description": "",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "13. Download a file (server side)",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/get_artifact/{{user_id}}/{{session_id}}/plan_summary.pdf",
+        "description": "",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "14. Remove an upload",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/delete_upload/{{user_id}}/{{session_id}}/LATAM plan.ods",
+        "description": "Only while the file waits for a build.",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "15. Delete the chat",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/delete_session/{{user_id}}/{{session_id}}",
+        "description": "",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}"
+          }
+        ]
+      }
+    }
+  ]
+}

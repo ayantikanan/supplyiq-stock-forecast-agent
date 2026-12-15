@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from google.adk.agents import LlmAgent
 
-from agents.analyst.tools import compare_freight_modes, compare_plans, query_demand_supply, query_planning_data, what_if
+from agents.analyst.tools import compare_freight_modes, compare_plans, data_quality, query_demand_supply, query_planning_data, what_if
 from agents.common import MODEL
 
 
@@ -49,6 +49,8 @@ root_agent = LlmAgent(
         "WHAT-IF: for 'what if demand rises 20%', 'at 99% service level', 'if lead times grow 2 weeks' and "
         "similar, call what_if with those settings and report the KPI changes and the products that change. Say "
         "the scenario is not saved. Never estimate a scenario yourself.\n"
+        "DATA QUALITY: for questions about the uploaded files themselves (errors, warnings, skipped or dropped "
+        "rows, what was assumed, whether a file was read correctly), call data_quality and say what to fix.\n"
         "ACCURACY RULES (most important):\n"
         "- 'The plan', 'demand', 'supply', 'coverage' and 'shortfall' mean the PLAN MONTHS (the forecast "
         "horizon) unless the user names a past month or asks about history. Never add history rows into a "
@@ -81,5 +83,5 @@ root_agent = LlmAgent(
         "- If no plan has been consolidated yet, say: 'Please upload the regional sheets and "
         "run a consolidation first, then I can answer that.'"
     ),
-    tools=[query_planning_data, query_demand_supply, compare_freight_modes, compare_plans, what_if],
+    tools=[query_planning_data, query_demand_supply, compare_freight_modes, compare_plans, what_if, data_quality],
 )

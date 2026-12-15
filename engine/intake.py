@@ -16,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import config as C
-from .utils import parse_month
+from .utils import month_name, parse_month
 
 
 @dataclass
@@ -165,6 +165,23 @@ def _recognised(df: pd.DataFrame) -> bool:
     """The aliases found the core columns (Region may come from the file name)."""
     cols = set(df.columns)
     return {"SKU", "Product", "Month"} <= cols and bool({"Statistical_Baseline", "Team_Forecast"} & cols)
+
+
+def _check_months(data: pd.DataFrame, first: str, result: IntakeResult) -> None:
+    """Say what the planning month does to the sheets: regions whose months are all past, and past
+    months that were a forecast when the sheet was made and have no actual usage yet."""
+    for region, g in data.groupby("Region"):
+        file, name = str(g["__source_file"].iloc[0]), str(region).replace("_", " ")
+        if g["Month"].max() < first:
+            result.add_issue(file, "WARNING", f"{name} has no months from {month_name(first)} on, so it is not in the plan.")
+            continue
+        past = g[g["Month"] < first]
+        known = past.loc[past["Actual"].notna(), "Month"]
+        late = sorted(past.loc[past["Month"] > known.max(), "Month"].unique()) if not known.empty else []
+        if late:
+            span = month_name(late[0]) + (f" to {month_name(late[-1])}" if len(late) > 1 else "")
+            result.add_issue(file, "WARNING", f"{name}: {span} {'have' if len(late) > 1 else 'has'} no actual usage yet. The plan starts "
+                                              f"in {month_name(first)}; add the actuals for a better forecast.")
 
 
 def run(input_dir: Path | None = None) -> IntakeResult:
@@ -328,11 +345,17 @@ def run(input_dir: Path | None = None) -> IntakeResult:
 
     if frames:
         data = pd.concat(frames, ignore_index=True)
+        # the same Region/SKU/Month in two files would be counted twice: keep the later file's row
+        twice = data.duplicated(subset=["Region", "SKU", "Month"], keep="last")
+        if twice.any():
+            result.add_issue(str(data.loc[twice, "__source_file"].iloc[0]), "WARNING",
+                             f"{int(twice.sum())} duplicate Region/SKU/Month row(s) also in a later file; the later file is used.")
+            data = data[~twice].reset_index(drop=True)
         # tag history vs forecast horizon
-        data["Horizon"] = data["Month"].apply(
-            lambda m: "History" if m < C.AS_OF_MONTH else "Forecast"
-        )
+        first = C.planning_month()
+        data["Horizon"] = ["History" if m < first else "Forecast" for m in data["Month"]]
         result.data = data
+        _check_months(data, first, result)
 
         # Derive a per-SKU cost reference from the cost columns the sheets carry.
         # This lets costing run off the forecast sheets themselves (standard

@@ -31,8 +31,9 @@ ROLES = {
     "cost": ("cost", "cost_plan",
              "Price the plan: goods + commute = landed cost, net margin."),
 }
-A2A_PORTS = {"data-steward": 8101, "forecaster": 8102,
-             "stock-planner": 8103, "cost": 8104}
+_BASE = int(os.environ.get("A2A_BASE_PORT", "8101"))     # local all-in-one run only; change it if the ports are taken
+A2A_PORTS = {"data-steward": _BASE, "forecaster": _BASE + 1,
+             "stock-planner": _BASE + 2, "cost": _BASE + 3}
 
 # Each agent's contract: the run files it reads and the one it writes. The
 # orchestrator derives the run order from these, so agents with no dependency
