@@ -55,7 +55,8 @@ class ClassicGate:
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and not classic_ui():
             path = scope["path"]
-            if not (path in _OPEN_EXACT or path.startswith(_OPEN)):
+            home = path == "/" and not scope.get("query_string") and os.environ.get("HOME_PAGE", "").lower() == "askai-demo"
+            if not (home or path in _OPEN_EXACT or path.startswith(_OPEN)):
                 q = Request(scope).query_params
                 if path not in _WITH_TOKEN or not links.verify("plan", q.get("run_id") or q.get("run") or "", q.get("t")):
                     from ui.askai import expired
@@ -98,7 +99,15 @@ def _default_run() -> str | None:
 
 
 @app.get("/")
-def index():
+def index(request: Request):
+    # HOME_PAGE=askai-demo: the service's bare URL opens the AskAI-style chat (with the API key,
+    # so anyone with the URL can use it). A plan's dashboard links (/?run=...) and /?classic=1
+    # still open the web app.
+    if os.environ.get("HOME_PAGE", "").lower() == "askai-demo" and not request.query_params:
+        from fastapi.responses import RedirectResponse
+        from urllib.parse import quote
+        key = os.environ.get("ASKAI_API_KEY", "").strip()
+        return RedirectResponse("askai-demo" + (f"?key={quote(key)}" if key else ""), status_code=302)
     return FileResponse(STATIC / "index.html")
 
 
