@@ -25,6 +25,8 @@ COPY mcp_server /app/mcp_server
 COPY shared /app/shared
 COPY ui /app/ui
 COPY serve.py /app/serve.py
+COPY data/input /app/data/input
+COPY data/reference /app/data/reference
 
 EXPOSE 8080
 CMD ["python", "serve.py"]

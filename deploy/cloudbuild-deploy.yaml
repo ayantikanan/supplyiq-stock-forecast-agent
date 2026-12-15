@@ -1,0 +1,40 @@
+# SupplyIQ CI/CD on Google Cloud: build the image, then deploy every service.
+# Runs entirely in Cloud Build (no GitHub Actions), so it works with the
+# project's own permissions.
+#
+# Run by hand:
+#   gcloud builds submit --config deploy/cloudbuild-deploy.yaml --region us-central1 .
+# Or automatically on every push to main: create a Cloud Build trigger that uses
+# this file (see deployment.yaml, "CI/CD with Cloud Build").
+#
+# The build runs as the service account named below; it needs: Cloud Run Admin,
+# Service Account User (on sop-forecast-run), Artifact Registry Writer,
+# Storage Admin (run bucket), BigQuery Admin (dataset + its access), Service
+# Usage Admin, Project IAM Admin (only to grant BigQuery Job User once).
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: ["build", "-f", "deploy/Dockerfile", "-t", "${_IMAGE_BASE}:${_TAG}", "-t", "${_IMAGE_BASE}:latest", "."]
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ["push", "--all-tags", "${_IMAGE_BASE}"]
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args: ["deploy/deploy_multi.sh"]
+    env:
+      - SKIP_BUILD=1
+      - IMAGE=${_IMAGE_BASE}:${_TAG}
+      - PROJECT=${PROJECT_ID}
+      - REGION=${_REGION}
+
+substitutions:
+  _REGION: us-central1
+  _IMAGE_BASE: us-central1-docker.pkg.dev/qi-ai-sbx/qi-ai-cloudrun/adk-sop
+  _TAG: manual            # a trigger can set this to $SHORT_SHA
+options:
+  logging: CLOUD_LOGGING_ONLY
+  substitution_option: ALLOW_LOOSE
+timeout: 1800s

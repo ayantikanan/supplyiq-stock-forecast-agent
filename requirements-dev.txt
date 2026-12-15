@@ -1,0 +1,4 @@
+# Test-only dependencies (not in the Docker image): .venv/Scripts/python.exe -m pip install -r requirements-dev.txt
+pytest>=8
+pyflakes>=3
+httpx>=0.27

@@ -14,3 +14,6 @@ output/
 .env.*
 *.json.key
 credentials*.json
+
+# Local editor settings and skills
+.claude/

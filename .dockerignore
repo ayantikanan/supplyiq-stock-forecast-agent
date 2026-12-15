@@ -3,5 +3,10 @@
 *.pyc
 .venv*/
 *.xlsx
+!data/input/*.xlsx
+!data/reference/*.xlsx
 .git/
 *.log
+
+# Claude Code skills (design-time only, not part of the app)
+.claude/

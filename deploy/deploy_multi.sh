@@ -11,11 +11,12 @@ cd "$(dirname "$0")/.."                       # repo root (build context)
 PROJECT="${PROJECT:-qi-ai-sbx}"
 REGION="${REGION:-us-central1}"
 REPO="${REGION}-docker.pkg.dev/${PROJECT}/qi-ai-cloudrun"
-IMAGE="${REPO}/adk-sop:latest"
+IMAGE="${IMAGE:-${REPO}/adk-sop:latest}"   # the Cloud Build pipeline passes its own tag
 SA="${SA:-sop-forecast-run@${PROJECT}.iam.gserviceaccount.com}"
 BUCKET="${BUCKET:-${PROJECT}-adk-sop-runs}"
 MODEL="${MODEL:-gemini-2.5-flash}"
-COMMON_ENV="GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=${PROJECT},GOOGLE_CLOUD_LOCATION=${REGION},GEMINI_PROJECT=${PROJECT},GEMINI_LOCATION=${REGION},ADK_MODEL=${MODEL},RUN_STORE=gs://${BUCKET}"
+BQ_DATASET="${BQ_DATASET:-${PROJECT}.supplyiq}"   # BigQuery copy of every run ("" turns it off)
+COMMON_ENV="GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=${PROJECT},GOOGLE_CLOUD_LOCATION=${REGION},GEMINI_PROJECT=${PROJECT},GEMINI_LOCATION=${REGION},ADK_MODEL=${MODEL},RUN_STORE=gs://${BUCKET},BQ_DATASET=${BQ_DATASET},BQ_LOCATION=${REGION}"
 
 retry(){ local n=$1 d=$2; shift 2; local i=1; while true; do "$@" && { echo "   [ok] $d"; return 0; }; [ $i -ge $n ] && { echo "   [FAIL] $d"; return 1; }; echo "   [retry $i/$n] $d"; sleep 6; i=$((i+1)); done; }
 url(){ gcloud run services describe "$1" --region "$REGION" --project "$PROJECT" --format='value(status.url)' 2>/dev/null; }
@@ -29,14 +30,38 @@ gcloud storage buckets describe "gs://${BUCKET}" >/dev/null 2>&1 || \
   gcloud storage buckets create "gs://${BUCKET}" --location "$REGION" --uniform-bucket-level-access >/dev/null
 retry 3 "bucket IAM -> SA" gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" \
   --member "serviceAccount:${SA}" --role roles/storage.objectAdmin >/dev/null
+if [ -n "$BQ_DATASET" ]; then
+  # BigQuery dataset for the run history; the services write to it as ${SA}
+  gcloud services enable bigquery.googleapis.com >/dev/null
+  bq --location="$REGION" show --dataset "${BQ_DATASET/./:}" >/dev/null 2>&1 ||     bq --location="$REGION" mk --dataset --description "SupplyIQ run history (one row per record, keyed by run_id)" "${BQ_DATASET/./:}" >/dev/null
+  retry 3 "BigQuery dataset -> SA (dataEditor)" bq add-iam-policy-binding     --member="serviceAccount:${SA}" --role="roles/bigquery.dataEditor" "${BQ_DATASET/./:}" >/dev/null
+  retry 3 "BigQuery jobs -> SA (jobUser)" gcloud projects add-iam-policy-binding "$PROJECT"     --member "serviceAccount:${SA}" --role roles/bigquery.jobUser --condition=None >/dev/null
+fi
 
-echo ">> [1/6] build the image once (deploy/Dockerfile)"
-retry 3 "cloud build" gcloud builds submit --config deploy/cloudbuild.yaml --substitutions "_IMAGE=${IMAGE}" \
-  --project "$PROJECT" --region "$REGION" --default-buckets-behavior=regional-user-owned-bucket . || exit 1
+if [ "${SKIP_BUILD:-0}" = "1" ]; then
+  echo ">> [1/6] image already built by the Cloud Build pipeline: ${IMAGE}"
+else
+  echo ">> [1/6] build the image once (deploy/Dockerfile)"
+  # we pack the upload ourselves (deploy/make_source.sh): gcloud's own packing crashes on
+  # Windows when antivirus locks its temporary archive
+  SRC="$(bash deploy/make_source.sh)"
+  retry 3 "cloud build" gcloud builds submit "$SRC" --config deploy/cloudbuild.yaml --substitutions "_IMAGE=${IMAGE}" \
+    --project "$PROJECT" --region "$REGION" --gcs-source-staging-dir "gs://${PROJECT}_${REGION}_cloudbuild/source" || exit 1
+fi
 
 COMMON=(--region "$REGION" --project "$PROJECT" --image "$IMAGE" --service-account "$SA"
-        --no-invoker-iam-check --port 8080 --memory 2Gi --cpu 2 --timeout 300 --max-instances 3 --cpu-boost)
-deploy(){ local svc=$1 env=$2; retry 5 "deploy $svc" gcloud run deploy "$svc" "${COMMON[@]}" --set-env-vars "$env" --quiet >/dev/null; }
+        --port 8080 --memory 2Gi --cpu 2 --timeout 1800 --max-instances 3 --cpu-boost)
+# PRIVATE_AGENTS=1: the 4 agents need a Google ID token (Cloud Run IAM); only ${SA}, which the
+# orchestrator runs as, may call them (shared/auth.py adds the token). Default 1; PRIVATE_AGENTS=0 = public.
+PRIVATE_AGENTS="${PRIVATE_AGENTS:-1}"
+deploy(){ local svc=$1 env=$2 access=${3:---no-invoker-iam-check}
+  retry 5 "deploy $svc" gcloud run deploy "$svc" "${COMMON[@]}" "$access" --set-env-vars "$env" --quiet >/dev/null; }
+AGENT_ACCESS="--no-invoker-iam-check"; [ "$PRIVATE_AGENTS" = "1" ] && AGENT_ACCESS="--invoker-iam-check"
+agent(){ deploy "$1" "$2" "$AGENT_ACCESS"
+  if [ "$PRIVATE_AGENTS" = "1" ]; then
+    retry 3 "invoker on $1 -> SA" gcloud run services add-iam-policy-binding "$1" --region "$REGION" --project "$PROJECT" \
+      --member "serviceAccount:${SA}" --role roles/run.invoker --quiet >/dev/null
+  fi; }
 
 echo ">> [2/6] MCP tools server (optional: all four tools at /mcp for other MCP clients;"
 echo "         the agents do not use it, each runs its own tool server)"
@@ -44,17 +69,17 @@ deploy adk-mcp-tools "${COMMON_ENV},SERVICE_ROLE=mcp"
 MCP=$(url adk-mcp-tools)
 
 echo ">> [3/6] the 4 remote A2A agents (each with its own MCP tool server inside)"
-deploy adk-data-steward  "${COMMON_ENV},SERVICE_ROLE=data-steward"
-deploy adk-forecaster    "${COMMON_ENV},SERVICE_ROLE=forecaster"
-deploy adk-stock-planner "${COMMON_ENV},SERVICE_ROLE=stock-planner"
-deploy adk-cost          "${COMMON_ENV},SERVICE_ROLE=cost"
+agent  adk-data-steward  "${COMMON_ENV},SERVICE_ROLE=data-steward"
+agent  adk-forecaster    "${COMMON_ENV},SERVICE_ROLE=forecaster"
+agent  adk-stock-planner "${COMMON_ENV},SERVICE_ROLE=stock-planner"
+agent  adk-cost          "${COMMON_ENV},SERVICE_ROLE=cost"
 DS=$(url adk-data-steward); FC=$(url adk-forecaster); SP=$(url adk-stock-planner); CO=$(url adk-cost)
 
 echo ">> [4/6] re-deploy each agent with its PUBLIC_URL (correct A2A agent card)"
-deploy adk-data-steward  "${COMMON_ENV},SERVICE_ROLE=data-steward,PUBLIC_URL=${DS}"
-deploy adk-forecaster    "${COMMON_ENV},SERVICE_ROLE=forecaster,PUBLIC_URL=${FC}"
-deploy adk-stock-planner "${COMMON_ENV},SERVICE_ROLE=stock-planner,PUBLIC_URL=${SP}"
-deploy adk-cost          "${COMMON_ENV},SERVICE_ROLE=cost,PUBLIC_URL=${CO}"
+agent  adk-data-steward  "${COMMON_ENV},SERVICE_ROLE=data-steward,PUBLIC_URL=${DS}"
+agent  adk-forecaster    "${COMMON_ENV},SERVICE_ROLE=forecaster,PUBLIC_URL=${FC}"
+agent  adk-stock-planner "${COMMON_ENV},SERVICE_ROLE=stock-planner,PUBLIC_URL=${SP}"
+agent  adk-cost          "${COMMON_ENV},SERVICE_ROLE=cost,PUBLIC_URL=${CO}"
 
 echo ">> [5/6] orchestrator + UI, wired to the agents"
 deploy adk-orchestrator "${COMMON_ENV},SERVICE_ROLE=orchestrator,DATA_STEWARD_URL=${DS},FORECASTER_URL=${FC},STOCK_PLANNER_URL=${SP},COST_URL=${CO}"
@@ -67,3 +92,4 @@ echo "   forecaster   : $FC"
 echo "   stock-planner: $SP"
 echo "   cost         : $CO"
 echo "   UI (open)    : $ORCH"
+echo "   agents       : $([ "$PRIVATE_AGENTS" = "1" ] && echo "private (ID token from ${SA} required)" || echo "public")"

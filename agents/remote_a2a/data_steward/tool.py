@@ -27,6 +27,7 @@ def intake_sheets(run_id: str) -> str:
         "issues": res.issues,
         "files_loaded": res.files_loaded,
         "notes": res.notes,
+        "llm_calls": res.llm_calls,
     })
     n_regions = res.data["Region"].nunique() if not res.data.empty else 0
     return (f"Intake done: {len(res.files_loaded)} sheet(s), {n_regions} region(s), "

@@ -15,10 +15,13 @@ from __future__ import annotations
 
 import os
 
+import httpx
+
 from google.adk.agents import BaseAgent, ParallelAgent, SequentialAgent
 from google.adk.agents.remote_a2a_agent import AGENT_CARD_WELL_KNOWN_PATH, RemoteA2aAgent
 
 from agents.common import A2A_PORTS, ROLES, stages
+from shared.auth import IdTokenAuth
 
 
 def remote_agent(role: str) -> RemoteA2aAgent:
@@ -29,7 +32,19 @@ def remote_agent(role: str) -> RemoteA2aAgent:
         f"{role.upper().replace('-', '_')}_URL",
         f"{base}:{A2A_PORTS[role]}",
     ).rstrip("/") + AGENT_CARD_WELL_KNOWN_PATH
-    return RemoteA2aAgent(name=name, agent_card=url, description=what)
+    # ID token on every call, so the agent services can be private (shared/auth.py)
+    return RemoteA2aAgent(name=name, agent_card=url, description=what, httpx_client=_client())
+
+
+_CLIENT: httpx.AsyncClient | None = None
+
+
+def _client() -> httpx.AsyncClient:
+    """One shared HTTP client for the A2A calls (build_orchestrator runs per request)."""
+    global _CLIENT
+    if _CLIENT is None or _CLIENT.is_closed:
+        _CLIENT = httpx.AsyncClient(auth=IdTokenAuth(), timeout=httpx.Timeout(600.0))
+    return _CLIENT
 
 
 def build_orchestrator(roles: list[str] | None = None) -> SequentialAgent:

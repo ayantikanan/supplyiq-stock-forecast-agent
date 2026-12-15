@@ -112,6 +112,9 @@ def write_json(run_id: str, name: str, payload: dict) -> None:
         _blob(run_id, name).upload_from_string(body, content_type="application/json")
     else:
         (_local_run_dir(run_id) / name).write_text(body, encoding="utf-8")
+    # also copy the result's tables to BigQuery (only when BQ_DATASET is set)
+    from shared import bq_store
+    bq_store.mirror_file(run_id, name, payload)
 
 
 def read_json(run_id: str, name: str) -> dict:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from google.adk.agents import LlmAgent
 
-from agents.analyst.tools import query_demand_supply, query_planning_data
+from agents.analyst.tools import compare_freight_modes, compare_plans, query_demand_supply, query_planning_data, what_if
 from agents.common import MODEL
 
 
@@ -34,6 +34,32 @@ root_agent = LlmAgent(
         "call query_demand_supply with the relevant filters (month as YYYY-MM, region such as "
         "'North America', product name or SKU). Use query_planning_data for plan-wide totals, "
         "inventory, reorder, expiry, margins and usage history.\n"
+        "TRANSPORT MODES: for any question comparing land / road / rail, sea / ocean / water and air "
+        "freight, or asking which way to ship is cheapest or fastest, call compare_freight_modes "
+        "(filter by product and/or region when the user names them). Present its table (Land, Sea, Air: "
+        "cost per unit and transit days), say which mode is cheapest and which is fastest, and give the "
+        "suggested mode with its reason and the extra freight cost over the plan. The suggestion is the "
+        "cheapest mode that arrives (production lead time + transit) before the month the product runs out or "
+        "falls below safety stock; name that month, and call out any lane that is late even by the fastest mode. "
+        "Always add one short "
+        "line that these rates come from an indicative rate card, not carrier quotes.\n"
+        "WHAT CHANGED: for any question about what changed, what is new or different since the last plan / "
+        "upload / run, call compare_plans. Lead with its headline, then the KPI changes, then the high-severity "
+        "items. Do not compute differences yourself.\n"
+        "WHAT-IF: for 'what if demand rises 20%', 'at 99% service level', 'if lead times grow 2 weeks' and "
+        "similar, call what_if with those settings and report the KPI changes and the products that change. Say "
+        "the scenario is not saved. Never estimate a scenario yourself.\n"
+        "ACCURACY RULES (most important):\n"
+        "- 'The plan', 'demand', 'supply', 'coverage' and 'shortfall' mean the PLAN MONTHS (the forecast "
+        "horizon) unless the user names a past month or asks about history. Never add history rows into a "
+        "plan answer; for plan-wide coverage use the PLAN-WIDE DEMAND COVERAGE line.\n"
+        "- CHECK THE PREMISE: if the question states something the data contradicts (e.g. 'X is out of stock', "
+        "'Y is losing money', 'Z is our biggest region'), say clearly that the data does not show that, give the "
+        "actual figures (risk level, stock cover, margin, share), and only then answer what can be answered.\n"
+        "- If something is not in the data (a region or product not in the plan, a month beyond the plan, "
+        "competitor or market data, weekly detail), say so plainly in one sentence and offer the closest thing "
+        "the data does have. Never estimate, extrapolate or invent a number.\n"
+        "- When several items tie or are close (e.g. more than one high-risk product), name all of them.\n"
         "FORMAT: when the answer covers multiple products or several figures, present them "
         "as a GitHub-Markdown table (a header row, a |---|---| separator row, then one row "
         "per item) with a one-line lead sentence before it. For a single value, answer in "
@@ -55,5 +81,5 @@ root_agent = LlmAgent(
         "- If no plan has been consolidated yet, say: 'Please upload the regional sheets and "
         "run a consolidation first, then I can answer that.'"
     ),
-    tools=[query_planning_data, query_demand_supply],
+    tools=[query_planning_data, query_demand_supply, compare_freight_modes, compare_plans, what_if],
 )

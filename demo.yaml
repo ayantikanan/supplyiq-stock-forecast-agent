@@ -17,7 +17,7 @@ architecture:
     - agents/remote_a2a/cost               # drug cost + freight -> landed cost, margin
   mcp_tools: mcp_server/server.py          # each agent runs its own MCP server (Streamable HTTP, ports 9101-9104) serving only its tool; adk-mcp-tools is optional
   engine: engine/                          # deterministic maths (no LLM arithmetic)
-  io: Excel in (regional sheets + optional product master) -> Excel out (one workbook)
+  io: Excel in (regional sheets + product master, needed for supply risk) -> Excel out (one workbook)
 
 steps:
 
@@ -48,7 +48,7 @@ steps:
     name: Run the consolidation
     ui:
       - Regional sheets: data/input/region_*.xlsx (or your own sheets)
-      - Product master (optional): data/reference/product_master_with_commute.xlsx
+      - "Product master (needed for supply risk): data/reference/product_master_with_commute.xlsx"
       - Click Run consolidation
     expect: >
       The Agents card: Data Steward -> Forecaster, then Stock Planner and Cost run

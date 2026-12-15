@@ -72,6 +72,24 @@ DEMAND_SUPPLY_NUMERIC = ["Demand_Units", "Supply_Units"]
 DEMAND_SUPPLY_TEXT = ["Supply_Source", "Supply_Lane"]
 
 COLUMN_ALIASES = {
+    # --- extra variants seen in real regional sheets
+    "team_fcst": "Team_Forecast", "fcst": "Team_Forecast", "final_fcst": "Team_Forecast",
+    "sales_forecast": "Team_Forecast", "regional_forecast": "Team_Forecast", "demand_plan": "Team_Forecast",
+    "stat_fcst": "Statistical_Baseline", "baseline_forecast": "Statistical_Baseline",
+    "statistical_forecast": "Statistical_Baseline", "system_fcst": "Statistical_Baseline",
+    "actual_usage": "Actual", "usage": "Actual", "consumption": "Actual", "actual_qty": "Actual", "sales": "Actual",
+    "demand_qty": "Demand_Units", "required_units": "Demand_Units",
+    "shipped": "Supply_Units", "supplied": "Supply_Units", "supply_qty": "Supply_Units", "allocated_units": "Supply_Units",
+    "source_site": "Supply_Source", "ship_from": "Supply_Source", "manufacturing_site": "Supply_Source",
+    "ship_route": "Supply_Lane", "trade_lane": "Supply_Lane",
+    "freight_per_unit": "Unit_Commute_Cost", "freight_unit": "Unit_Commute_Cost", "unit_freight": "Unit_Commute_Cost",
+    "price_per_unit": "Unit_Price", "list_price": "Unit_Price", "asp": "Unit_Price",
+    "sku_code": "SKU", "item_code": "SKU", "item": "SKU", "product_id": "SKU",
+    "product_description": "Product", "description": "Product", "item_name": "Product", "product_name_": "Product",
+    "country": "Region", "geo": "Region", "region_name": "Region",
+    "month_year": "Month", "fiscal_month": "Month", "forecast_month": "Month", "yyyymm": "Month", "year_month": "Month",
+    "max_monthly_usage": "Max_Usage_5Y", "min_monthly_usage": "Min_Usage_5Y", "avg_monthly_usage": "Avg_Usage_5Y",
+
     "demand": "Demand_Units",
     "demand_units": "Demand_Units",
     "market_demand": "Demand_Units",
@@ -199,9 +217,19 @@ BQ_DATASET_STAGING = os.environ.get("BQ_DATASET_STAGING", "sop_staging")
 BQ_DATASET_CONSENSUS = os.environ.get("BQ_DATASET_CONSENSUS", "sop_consensus")
 BQ_LOCATION = os.environ.get("BQ_LOCATION", "US")
 
+# Reorder policy (engine/policy.py): service level (z) and review period for safety stock,
+# reorder point and order quantity. The What-if panel can change both per scenario.
+SERVICE_LEVEL = float(os.environ.get("SERVICE_LEVEL", "0.95"))
+REVIEW_DAYS = float(os.environ.get("REVIEW_DAYS", "30"))
+
+# Learned layouts: Gemini proposes a column mapping for headers the aliases don't know,
+# code checks it, and it is remembered (engine/layouts.py). LEARN_LAYOUTS=false turns it off.
+LEARN_LAYOUTS = os.environ.get("LEARN_LAYOUTS", "true").lower() in {"1", "true", "yes", "on"}
+
 # TimesFM forecasting via BigQuery AI.FORECAST (built-in model).
 USE_TIMESFM = os.environ.get("USE_TIMESFM", "true").lower() in {"1", "true", "yes", "on"}
-TIMESFM_MODEL = os.environ.get("TIMESFM_MODEL", "TimesFM 2.0")
+TIMESFM_MODEL = os.environ.get("TIMESFM_MODEL", "TimesFM 3.0")      # 2.0, 2.5 and 3.0 all run in qi-ai-sbx
+BQ_LOCATION_FORECAST = os.environ.get("BQ_LOCATION", "us-central1")    # where the AI.FORECAST job runs
 
 # openFDA drug-shortage feed (public, no key required).
 OPENFDA_SHORTAGE_URL = os.environ.get(

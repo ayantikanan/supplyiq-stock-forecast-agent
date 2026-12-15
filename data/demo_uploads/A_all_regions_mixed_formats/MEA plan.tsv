@@ -1,0 +1,211 @@
+Region	SKU	Product	Month	Statistical_Baseline	Team_Forecast	Actual	Demand_Units	Supply_Units	Supply_Source	Supply_Lane	Unit_Drug_Cost	Unit_Commute_Cost	Unit_Price
+MEA	CARD-100	Cardizem XR	2023-11	396	389	393.0	396	393	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2023-12	372	336	325.0	326	325	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-01	375	344	317.0	326	317	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-02	363	333	325.0	331	325	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-03	396	397	343.0	356	343	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-04	370	347	366.0	368	366	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-05	360	341	355.0	360	355	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-06	319	298	309.0	319	309	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-07	355	348	311.0	314	311	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-08	331	336	355.0	355	355	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-09	355	342	357.0	370	357	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-10	374	342	359.0	359	359	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-11	386	324	327.0	328	327	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2024-12	388	345	366.0	377	366	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-01	383	350	357.0	370	357	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-02	421	357	344.0	346	344	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-03	403	374	337.0	353	337	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-04	378	334	331.0	337	331	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-05	376	321	342.0	348	342	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-06	383	341	335.0	340	335	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-07	388	332	336.0	342	336	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-08	340	328	310.0	314	310	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-09	369	360	388.0	392	388	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-10	382	356	354.0	358	354	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-11	409	374	374.0	379	374	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2025-12	467	475	460.0	465	460	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-01	412	397	412.0	428	412	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-02	415	347	366.0	377	366	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-03	434	409	375.0	386	375	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-04	400	361	398.0	401	398	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-05	415	327	429.0	431	429	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-06	371	320	361.0	361	361	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-07	382	375	371.0	379	371	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-08	366	296	328.0	328	328	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-09	427	394	365.0	372	365	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-10	426	434	436.0	436	436	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-11	454	431		431	431	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2026-12	466	438		438	438	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2027-01	463	426		426	426	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2027-02	455	440		440	440	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2027-03	424	370		370	370	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	CARD-100	Cardizem XR	2027-04	446	387		387	387	Basel, Switzerland — Manufacturing Plant	Basel, CH → Dubai, AE	4.2	0.6	18.0
+MEA	NEURO-30	Neurobalance 30	2023-11	199	167	174.0	181	174	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2023-12	212	179	208.0	211	208	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-01	222	205	206.0	207	206	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-02	210	213	189.0	191	189	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-03	206	214	198.0	203	198	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-04	198	198	207.0	208	207	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-05	176	161	154.0	160	154	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-06	187	165	168.0	172	168	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-07	188	187	198.0	198	198	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-08	193	199	171.0	173	171	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-09	172	162	157.0	160	157	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-10	206	159	182.0	184	182	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-11	218	202	196.0	196	196	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2024-12	221	207	232.0	241	232	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-01	219	213	214.0	218	214	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-02	231	198	208.0	211	208	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-03	207	193	190.0	200	190	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-04	212	179	196.0	199	196	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-05	190	168	162.0	163	162	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-06	198	190	181.0	188	181	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-07	186	159	178.0	182	178	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-08	181	170	159.0	162	159	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-09	212	213	204.0	211	204	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-10	210	195	205.0	211	205	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-11	236	208	210.0	216	210	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2025-12	229	237	242.0	247	242	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-01	245	213	202.0	204	202	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-02	262	237	237.0	246	237	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-03	217	199	202.0	206	202	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-04	217	197	208.0	209	208	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-05	217	206	188.0	197	188	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-06	213	203	206.0	213	206	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-07	207	192	199.0	205	199	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-08	200	181	199.0	199	199	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-09	209	199	210.0	210	210	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-10	222	221	220.0	220	220	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-11	239	238		238	238	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2026-12	244	245		245	245	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2027-01	245	242		242	242	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2027-02	239	233		233	233	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2027-03	230	208		208	208	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	NEURO-30	Neurobalance 30	2027-04	244	228		228	228	Morris Plains, NJ, USA — Manufacturing Plant	Morris Plains, NJ → Dubai, AE	6.4	1.12	22.0
+MEA	ONCO-050	Oncovex 50mg	2023-11	96	84	90.0	91	90	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2023-12	96	86	94.0	97	94	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-01	103	80	90.0	93	90	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-02	97	81	81.0	83	81	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-03	92	73	82.0	84	82	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-04	89	83	79.0	80	79	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-05	87	85	88.0	90	88	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-06	85	79	79.0	83	79	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-07	79	74	71.0	73	71	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-08	82	71	77.0	77	77	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-09	90	88	83.0	83	83	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-10	95	81	86.0	86	86	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-11	96	83	82.0	83	82	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2024-12	106	97	99.0	99	99	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-01	103	97	93.0	97	93	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-02	105	92	103.0	106	103	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-03	95	93	95.0	97	95	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-04	93	81	90.0	91	90	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-05	96	87	88.0	90	88	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-06	86	81	76.0	78	76	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-07	88	80	80.0	82	80	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-08	86	77	79.0	79	79	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-09	96	83	84.0	85	84	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-10	98	98	91.0	92	91	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-11	99	95	98.0	98	98	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2025-12	108	103	105.0	107	105	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-01	116	115	124.0	125	124	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-02	108	95	97.0	100	97	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-03	103	96	98.0	99	98	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-04	103	103	98.0	102	98	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-05	98	93	99.0	99	99	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-06	89	77	83.0	84	83	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-07	95	96	92.0	92	92	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-08	95	96	92.0	93	92	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-09	98	86	98.0	99	98	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-10	110	110	109.0	109	109	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-11	115	112		112	112	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2026-12	122	117		117	117	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2027-01	109	109		109	109	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2027-02	106	103		103	103	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2027-03	119	101		101	101	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	ONCO-050	Oncovex 50mg	2027-04	102	97		97	97	Cork, Ireland — Manufacturing Plant	Cork, IE → Dubai, AE	42.0	7.15	180.0
+MEA	RESP-200	Respiclear Inhaler	2023-11	491	457	466.0	466	466	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2023-12	590	515	571.0	580	571	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-01	589	586	614.0	631	614	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-02	581	567	581.0	586	581	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-03	538	472	539.0	548	539	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-04	457	399	428.0	434	428	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-05	384	314	354.0	365	354	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-06	334	315	308.0	316	308	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-07	330	276	298.0	304	298	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-08	344	303	311.0	312	311	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-09	415	363	400.0	403	400	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-10	488	502	494.0	500	494	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-11	528	511	526.0	535	526	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2024-12	576	515	458.0	484	458	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-01	604	531	575.0	582	575	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-02	583	529	538.0	538	538	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-03	557	515	570.0	570	570	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-04	498	466	480.0	490	480	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-05	410	379	380.0	385	380	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-06	361	352	357.0	357	357	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-07	355	294	324.0	331	324	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-08	355	279	339.0	343	339	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-09	419	398	419.0	425	419	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-10	471	423	366.0	383	366	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-11	560	542	502.0	514	502	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2025-12	631	619	650.0	654	650	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-01	649	576	637.0	637	637	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-02	617	595	588.0	619	588	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-03	570	486	527.0	546	527	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-04	520	466	488.0	488	488	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-05	471	409	399.0	405	399	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-06	400	351	381.0	389	381	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-07	340	320	290.0	299	290	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-08	387	337	362.0	368	362	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-09	448	415	490.0	490	490	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-10	529	506	514.0	524	514	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-11	610	577		577	577	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2026-12	651	574		574	574	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2027-01	704	624		624	624	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2027-02	650	562		562	562	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2027-03	624	559		559	559	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	RESP-200	Respiclear Inhaler	2027-04	526	517		517	517	Hyderabad, India — Manufacturing Plant	Hyderabad, IN → Dubai, AE	2.8	0.56	9.9
+MEA	VACC-001	ImmuShield Vaccine	2023-11	267	257	284.0	287	284	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2023-12	302	267	256.0	284	256	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-01	317	296	288.0	310	288	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-02	309	264	295.0	296	295	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-03	292	286	291.0	297	291	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-04	241	225	231.0	232	231	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-05	191	185	186.0	189	186	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-06	166	139	146.0	148	146	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-07	165	147	170.0	174	170	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-08	166	144	142.0	144	142	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-09	202	196	200.0	202	200	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-10	247	223	257.0	259	257	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-11	290	272	265.0	265	265	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2024-12	304	292	273.0	294	273	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-01	350	296	285.0	312	285	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-02	330	351	310.0	319	310	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-03	292	261	274.0	280	274	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-04	256	225	237.0	237	237	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-05	209	181	201.0	205	201	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-06	182	166	173.0	176	173	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-07	168	158	156.0	156	156	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-08	175	169	172.0	175	172	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-09	214	209	223.0	231	223	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-10	288	275	267.0	267	267	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-11	321	287	344.0	349	344	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2025-12	359	324	302.0	324	302	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-01	400	408	397.0	418	397	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-02	357	342	325.0	331	325	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-03	311	300	282.0	289	282	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-04	281	287	271.0	275	271	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-05	230	214	235.0	235	235	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-06	181	153	173.0	173	173	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-07	182	152	157.0	159	157	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-08	196	183	202.0	204	202	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-09	218	210	181.0	187	181	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-10	261	216	274.0	277	274	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-11	306	303		303	303	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2026-12	364	338		338	304	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2027-01	401	348		348	313	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2027-02	369	319		319	287	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2027-03	334	316		316	316	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0
+MEA	VACC-001	ImmuShield Vaccine	2027-04	286	260		260	260	Tuas, Singapore — Manufacturing Plant	Tuas, SG → Dubai, AE	8.5	2.2	29.0

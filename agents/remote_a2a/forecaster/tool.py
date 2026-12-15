@@ -10,7 +10,7 @@ import os
 import socket
 import time
 
-from engine import forecast
+from engine import forecast, timesfm
 from shared import run_store as S
 
 
@@ -21,17 +21,47 @@ def forecast_consensus(run_id: str) -> str:
         return msg
     intake = S.read_json(run_id, "intake.json")
     data = S.obj_to_df(intake.get("data"))
+    tf = timesfm.run(data)                        # TimesFM in BigQuery; empty if unavailable
+    data = timesfm_baseline(data, tf.bands)
     fc = forecast.run(data)
+    fc.notes += tf.notes
+    regional = fc.regional_detail
+    consensus = fc.consensus
+    if not tf.bands.empty:
+        b = tf.bands[["Region", "SKU", "Month", "P10", "P50", "P90"]]
+        regional = regional.merge(b.rename(columns={"P10": "TimesFM_P10", "P50": "TimesFM_P50", "P90": "TimesFM_P90"}),
+                                  on=["Region", "SKU", "Month"], how="left")
+        net = b.groupby(["SKU", "Month"], as_index=False)[["P10", "P50", "P90"]].sum()   # band sums: a cautious range
+        consensus = consensus.merge(net.rename(columns={"P10": "TimesFM_P10", "P50": "TimesFM_P50", "P90": "TimesFM_P90"}),
+                                    on=["SKU", "Month"], how="left")
     S.write_json(run_id, "forecast.json", {
-        "consensus": S.df_to_obj(fc.consensus),
-        "regional_detail": S.df_to_obj(fc.regional_detail),
+        "consensus": S.df_to_obj(consensus),
+        "regional_detail": S.df_to_obj(regional),
         "fva": S.df_to_obj(fc.fva),
         "explanations": S.df_to_obj(fc.explanations),
         "notes": fc.notes,
+        "timesfm": {"model": tf.model, "series": tf.series, "cache_hits": tf.cache_hits, "seconds": tf.seconds,
+                    "median_wape": tf.median_wape, "backtest": S.df_to_obj(tf.backtest),
+                    "quantile_adjusted": int(tf.bands["Quantile_Adjusted"].sum()) if not tf.bands.empty else 0},
     })
     skus = fc.consensus["SKU"].nunique() if not fc.consensus.empty else 0
     units = int(fc.consensus["Consensus_Units"].sum()) if not fc.consensus.empty else 0
-    return f"Forecast done: {skus} SKUs, {units:,} consensus units."
+    stat = (f"; TimesFM statistical forecast for {tf.series} series (backtest WAPE {tf.median_wape:.1%}"
+            f"{', ' + str(tf.cache_hits) + ' from cache' if tf.cache_hits else ''})"
+            if tf.median_wape is not None else "; TimesFM unavailable, sheets' baselines used" if tf.series == 0 else "")
+    return f"Forecast done: {skus} SKUs, {units:,} consensus units{stat}."
+
+
+def timesfm_baseline(data, bands):
+    """Plan-month rows whose sheet had no statistical baseline get TimesFM's P50 instead of
+    a copy of the team forecast, so their adjustment and FVA mean something."""
+    if bands is None or bands.empty or "Baseline_Source" not in data.columns:
+        return data
+    d = data.merge(bands[["Region", "SKU", "Month", "P50"]], on=["Region", "SKU", "Month"], how="left")
+    use = (d["Horizon"] == "Forecast") & (d["Baseline_Source"] == "team") & d["P50"].notna()
+    d.loc[use, "Statistical_Baseline"] = d.loc[use, "P50"].round(0)
+    d.loc[use, "Baseline_Source"] = "TimesFM"
+    return d.drop(columns=["P50"])
 
 
 # ── This agent's own MCP server: Streamable HTTP on its own port ─────────────

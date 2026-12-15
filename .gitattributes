@@ -1,4 +1,6 @@
-* text=auto
-*.sh text eol=lf
-Dockerfile text eol=lf
+*.pdf binary
 *.xlsx binary
+*.xls binary
+*.ods binary
+*.parquet binary
+*.png binary

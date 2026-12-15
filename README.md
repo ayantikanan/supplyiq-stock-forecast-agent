@@ -135,3 +135,62 @@ python serve.py          # agents on :8101-8104 (A2A), their MCP tool servers on
   Run IAM between services (ID tokens), sign-in on the UI, and Model Armor.
 - BigQuery/TimesFM and the openFDA shortage feed live in the original `sop_forecast`
   project and are not wired into this build.
+
+## Run history in BigQuery
+
+Every run is also copied to BigQuery (dataset `qi-ai-sbx.supplyiq`, set by `BQ_DATASET`;
+empty turns it off). Cloud Storage stays the working copy the agents use during a run;
+BigQuery is the queryable history. Every row carries `run_id`. Re-running an agent
+replaces that run's rows, and a BigQuery error never stops a run.
+
+| Table | One row per | Written by |
+|---|---|---|
+| `runs` | run (files uploaded, time) | UI, on upload |
+| `run_events` | agent step: running / done / error | UI, during a run |
+| `product_master` | product in the uploaded master | UI, on upload |
+| `demand` | region × product × month input row | Data Steward |
+| `forecast`, `forecast_regional`, `forecast_fva` | consensus, regional forecast, accuracy check | Forecaster |
+| `supply_projection`, `supply_risk` | month-by-month stock, risk per product | Stock Planner |
+| `cost_lines`, `cost_by_sku`, `cost_totals` | cost and margin per product-month, per product, plan totals | Cost |
+| `workbooks` | consolidated workbook built | UI, end of a run |
+| `chat_messages` | planning-assistant message (`role` user / assistant, `content`) | UI |
+
+`runs`, `run_events`, `workbooks` and `chat_messages` have fixed schemas with
+REQUIRED/NULLABLE modes and descriptions; the result tables take their columns from
+the agents' output. Code: `shared/bq_store.py`. `deploy/deploy_multi.sh` creates the
+dataset and grants the runtime service account BigQuery Data Editor (dataset) and
+Job User (project).
+
+```sql
+-- e.g. high-risk products across all runs
+SELECT run_id, SKU, Product, Issues FROM `qi-ai-sbx.supplyiq.supply_risk`
+WHERE Risk_Level = 'High' ORDER BY loaded_at DESC;
+```
+
+## Google Cloud services used
+
+| Need | Google Cloud service | Where |
+|---|---|---|
+| Run the app and the 4 agents | Cloud Run (7 services, one image) | `deploy/deploy_multi.sh` |
+| AI | Vertex AI, Gemini 2.5 Flash (service account, no keys) | `agents/*/agent.py`, `engine/narrative.py` |
+| Working files of a run | Cloud Storage `gs://qi-ai-sbx-adk-sop-runs` | `shared/run_store.py` |
+| Run history, queryable | BigQuery `qi-ai-sbx.supplyiq` (14 tables) | `shared/bq_store.py` |
+| Logs | Cloud Logging (JSON with severity, `run_id`, `agent`) | `shared/cloud_log.py` |
+| Build images | Cloud Build + Artifact Registry `qi-ai-cloudrun/adk-sop` | `deploy/cloudbuild.yaml` |
+| CI/CD | Cloud Build pipeline (build + deploy all) | `deploy/cloudbuild-deploy.yaml` |
+
+The app keeps no state in memory between requests: when a request names no run,
+the newest run is looked up in BigQuery, so any Cloud Run instance can serve it.
+
+Find one run's logs (Logs Explorer):
+`resource.type="cloud_run_revision" jsonPayload.run_id="<RUN_ID>"`
+
+### CI/CD with Cloud Build
+Deploy everything from Cloud Build (instead of GitHub Actions):
+```bash
+gcloud builds submit --config deploy/cloudbuild-deploy.yaml --region us-central1 .
+```
+To deploy on every push to `main`, connect the GitHub repo in Cloud Build
+(Console → Cloud Build → Repositories) and create a trigger that uses
+`deploy/cloudbuild-deploy.yaml` with `_TAG=$SHORT_SHA`. The trigger's service
+account needs the roles listed at the top of that file.

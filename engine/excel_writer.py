@@ -92,9 +92,10 @@ def write_table(
     # column widths
     for j, col in enumerate(df.columns, start=1):
         width = max(len(str(col)) + 2, 12)
-        sample = df[col].astype(str).head(40)
+        # empty cells count as 0 characters (newer pandas keeps them empty even after astype(str))
+        sample = df[col].head(40).map(lambda v: 0 if v is None or v != v else len(str(v)))
         if len(sample):
-            width = max(width, int(sample.map(len).max()) + 2)
+            width = max(width, int(sample.max()) + 2)
         ws.column_dimensions[get_column_letter(j)].width = min(width, 42)
 
     ws.auto_filter.ref = (

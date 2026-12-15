@@ -29,8 +29,10 @@ fi
 echo "   signed in as: $(gcloud config get-value account 2>/dev/null)"
 
 echo ">> [2/3] building ${IMAGE} with Cloud Build (about 2-3 minutes)"
-gcloud builds submit --config deploy/cloudbuild.yaml --substitutions "_IMAGE=${IMAGE}" \
-  --project "$PROJECT" --region "$REGION" --default-buckets-behavior=regional-user-owned-bucket . \
+# we pack the upload ourselves (deploy/make_source.sh): gcloud's own packing crashes on
+# Windows when antivirus locks its temporary archive
+gcloud builds submit "$(bash deploy/make_source.sh)" --config deploy/cloudbuild.yaml --substitutions "_IMAGE=${IMAGE}" \
+  --project "$PROJECT" --region "$REGION" --gcs-source-staging-dir "gs://${PROJECT}_${REGION}_cloudbuild/source" \
   | tail -1
 
 echo ">> [3/3] deploying ${SERVICE} (keeps its existing settings and env vars)"

@@ -9,13 +9,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="static/styles.css?v=12">
+<link rel="stylesheet" href="static/styles.css?v=48">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7l10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
   <symbol id="i-network" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4M5 16v-2h14v2"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
   <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M10 9H8"/></symbol>
@@ -26,81 +27,327 @@
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
 </svg>
 
-<aside class="side">
+<aside class="side" id="side" aria-label="Main navigation">
   <div class="brand"><img class="mk" src="static/favicon.svg?v=1" alt="SupplyIQ"><span><b>SupplyIQ</b><small>Supply chain intelligence</small></span></div>
   <div class="navlabel">Workspace</div>
   <nav class="nav">
-    <a href="#" class="active" id="navcons"><svg><use href="#i-layers"/></svg>Consolidation</a>
-    <a href="#" id="navassist"><svg><use href="#i-chat"/></svg>Planning assistant</a>
-    <a href="#" id="agentslink"><svg><use href="#i-network"/></svg>Agents</a>
+    <a href="#" class="active" id="navcons" title="Plan"><svg><use href="#i-layers"/></svg>Plan</a>
+    <a href="#" id="navdash" title="Dashboard"><svg><use href="#i-chart"/></svg>Dashboard</a>
+    <a href="#" id="navdata" title="Data in BigQuery"><svg><use href="#i-db"/></svg>Data</a>
+    <a href="#" id="navassist" title="Planning assistant"><svg><use href="#i-chat"/></svg>Assistant</a>
+    <a href="#" id="navarch" title="Architecture"><svg><use href="#i-network"/></svg>Architecture</a>
   </nav>
-  <div class="navlabel">Choose agents</div>
-  <div class="agpick" id="agpick">
-    <label class="pick"><input type="checkbox" value="data_steward" checked><span class="box"></span><span class="pn">Data Steward</span></label>
-    <label class="pick"><input type="checkbox" value="forecaster" checked><span class="box"></span><span class="pn">Forecaster</span></label>
-    <label class="pick"><input type="checkbox" value="stock_planner" checked><span class="box"></span><span class="pn">Stock Planner</span></label>
-    <label class="pick"><input type="checkbox" value="cost" checked><span class="box"></span><span class="pn">Cost</span></label>
-    <button class="runsel" id="runsel" type="button" disabled><svg><use href="#i-play"/></svg>Run selected<span id="runseln"></span></button>
-    <div class="pickhint" id="pickhint">Attach the regional sheets first.</div>
-  </div>
-  <div class="navlabel">Actions</div>
-  <nav class="nav">
-    <a href="#" id="newchat"><svg><use href="#i-plus"/></svg>New consolidation</a>
-  </nav>
+  <a href="#" id="agentslink" hidden></a>
   <div class="grow"></div>
-  <div class="env"><svg><use href="#i-db"/></svg><span>qi-ai-sbx<small>Cloud Run · us-central1</small></span></div>
-  <div class="user"><span class="av">PL</span><span><b>Planner</b><small>S&amp;OP team</small></span></div>
 </aside>
+<div class="scrim" id="scrim" hidden></div>
 
 <div class="app">
   <header class="top">
-    <div>
-      <div class="crumb">Workspace <span>/</span> Monthly S&amp;OP cycle</div>
-      <h1>Demand &amp; supply plan</h1>
+    <button class="hamb" id="hamb" type="button" aria-controls="side" aria-expanded="true" title="Hide menu"><svg><use href="#i-menu"/></svg></button>
+    <div class="titlewrap">
+      <div class="crumb">Workspace <span>/</span> <b id="cycle">S&amp;OP cycle</b></div>
+      <h1 id="pagetitle">Demand &amp; supply plan</h1>
+      <div class="tabs" role="tablist" aria-label="Views" hidden>
+        <button class="tab active" id="tabplan" role="tab" aria-selected="true" aria-controls="viewplan" type="button"><svg><use href="#i-layers"/></svg>Plan</button>
+        <button class="tab" id="tabassist" role="tab" aria-selected="false" aria-controls="viewassist" type="button"><svg><use href="#i-chat"/></svg>Assistant</button>
+        <button class="tab" id="tabarch" role="tab" aria-selected="false" aria-controls="viewarch" type="button"><svg><use href="#i-network"/></svg>Architecture</button>
+      </div>
     </div>
     <div class="topacts">
       <a href="#" class="agentind" id="online" title="Agent fleet status"><span class="dot" id="agdot"></span><span id="agtxt">Checking agents…</span></a>
       <span class="runpill idle" id="runpill"><span class="rdot"></span><span id="runtxt">No run yet</span></span>
-      <button class="btn" id="dl" type="button" disabled title="Run a consolidation first"><svg><use href="#i-download"/></svg>Download workbook</button>
+      <button class="btn" id="newchat" type="button" hidden title="Start a new plan"><svg><use href="#i-plus"/></svg>New run</button>
+      <div class="dlsplit" id="dlwrap">
+        <button class="btn" id="dl" type="button" disabled title="Run a consolidation first" aria-haspopup="menu" aria-expanded="false"><svg><use href="#i-download"/></svg>Download<svg class="chev"><use href="#i-chev"/></svg></button>
+        <div class="dlmenu" id="dlmenu" role="menu" hidden>
+          <div class="dlmhd">Download the consolidated plan as</div>
+          <button type="button" role="menuitem" data-fmt="xlsx"><b>Excel workbook</b><small>.xlsx · all 12 formatted sheets</small></button>
+          <button type="button" role="menuitem" data-fmt="pdf"><b>PDF report</b><small>.pdf · headline figures, risk, plan, data</small></button>
+          <button type="button" role="menuitem" data-fmt="csv"><b>CSV</b><small>.csv · consolidated data, one row per region × product × month</small></button>
+          <button type="button" role="menuitem" data-fmt="json"><b>JSON</b><small>.json · data + summary, plan, risk, costs</small></button>
+          <button type="button" role="menuitem" data-fmt="ods"><b>OpenDocument</b><small>.ods · for LibreOffice / Google Sheets</small></button>
+        </div>
+      </div>
     </div>
   </header>
 
-  <main class="grid">
-    <section class="col">
+  <!-- ===== Plan view: summary (main, left) + inputs (rail, right) ===== -->
+  <main class="view" id="viewplan" role="tabpanel" aria-labelledby="tabplan">
+   <div class="grid">
+    <section class="col main">
+      <div class="card summary">
+        <div class="chd">
+          <div><h2>Plan summary</h2><p id="summeta">No consolidation yet</p></div>
+          <a href="#" id="dl2" class="link" style="display:none"><svg><use href="#i-download"/></svg>Download</a>
+        </div>
+        <div id="sumbody"><div class="sumempty start">
+          <div class="starthd">
+            <span class="eico"><svg><use href="#i-layers"/></svg></span>
+            <div><b>Start this month's plan</b><span id="startsub">Attach the regional sheets on the right, or see a full run first.</span></div>
+            <button class="btn" id="demo" type="button"><svg><use href="#i-play"/></svg><span id="demolabel">Try with demo data</span></button>
+          </div>
+          <div class="preview" id="preview" hidden></div>
+          <ol class="steps" id="guide">
+            <li id="g1"><span class="gk"></span><span class="gt">Attach the regional sheets <small id="g1s">one file per region: Excel, CSV, JSON or ODS</small></span></li>
+            <li id="g2"><span class="gk"></span><span class="gt">Attach the product master <small id="g2s">needed for supply risk</small></span></li>
+            <li id="g3"><span class="gk"></span><span class="gt">Click <b>Run all agents</b> <small>about a minute</small></span></li></ol>
+          <div class="recent"><h3>Recent runs</h3><div class="runlist" id="runs"><div class="muted">Loading…</div></div></div>
+        </div></div>
+      </div>
+    </section>
+
+    <aside class="col rail">
       <!-- Plan inputs -->
       <div class="card" id="inputs">
         <div class="chd">
-          <div><h2>Plan inputs</h2><p>Regional forecast workbooks (.xlsx) and an optional product master.</p></div>
+          <div><h2>Plan inputs</h2><p>Regional sheets + product master</p></div>
           <span class="stepnum">Step 1</span>
         </div>
         <label class="drop" id="drop" for="rg">
           <svg><use href="#i-upload"/></svg>
-          <b>Drop regional sheets here or <u>browse</u></b>
-          <small>One workbook per region · .xlsx · column names may vary</small>
+          <span class="dt"><b>Drop sheets or <u>browse</u></b>
+          <small>One file per region · Excel, CSV, TSV, JSON, ODS, Parquet, PDF tables · column names may vary</small></span>
         </label>
-        <input id="rg" type="file" accept=".xlsx" multiple hidden>
+        <input id="rg" type="file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.json,.parquet,.pdf" multiple hidden>
+        <input id="rgdir" type="file" webkitdirectory directory multiple hidden>
+        <div class="dropalt"><label for="rgdir" class="link" title="The product master is recognised by its name and filed on its own"><svg><use href="#i-folder"/></svg>Choose a folder</label></div>
         <div class="files" id="files"></div>
         <div class="pmrow">
-          <div class="pmlabel"><svg><use href="#i-sheet"/></svg><span><b>Product master</b><small id="pmname">Optional — stock, capacity, lead times, expiry</small></span></div>
+          <div class="pmlabel"><svg><use href="#i-sheet"/></svg><span><b>Product master</b><small id="pmname">Needed for supply risk: stock, capacity, expiry</small></span></div>
           <div class="pmacts"><button class="btn ghost sm" id="pmclear" type="button" hidden><svg><use href="#i-x"/></svg>Remove</button>
                <label class="btn sm" for="pm" id="pmbtn">Attach</label></div>
-          <input id="pm" type="file" accept=".xlsx" hidden>
+          <input id="pm" type="file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.json,.parquet,.pdf" hidden>
         </div>
         <div class="cfoot">
           <span class="status" id="st">Attach the regional forecast sheets to begin.</span>
-          <button class="btn primary" id="consolidate" type="button"><svg><use href="#i-play"/></svg>Run consolidation</button>
+          <div class="runsplit">
+            <button class="btn primary" id="consolidate" type="button" disabled title="Attach the regional sheets first"><svg><use href="#i-play"/></svg>Run all agents</button>
+            <button class="btn primary caret" id="runmore" type="button" title="Run only some agents" aria-haspopup="true" aria-expanded="false"><svg><use href="#i-chev"/></svg></button>
+            <div class="runmenu" id="runmenu" hidden>
+              <div class="rmhd">Run only some agents</div>
+              <div class="agpick" id="agpick">
+        <label class="pick" title="Data Steward"><input type="checkbox" value="data_steward" checked><span class="box"></span><span class="pn">Data Steward</span></label>
+        <label class="pick" title="Forecaster"><input type="checkbox" value="forecaster" checked><span class="box"></span><span class="pn">Forecaster</span></label>
+        <label class="pick" title="Stock Planner"><input type="checkbox" value="stock_planner" checked><span class="box"></span><span class="pn">Stock Planner</span></label>
+        <label class="pick" title="Cost"><input type="checkbox" value="cost" checked><span class="box"></span><span class="pn">Cost</span></label>
+              </div>
+              <button class="btn primary sm" id="runsel" type="button" disabled><svg><use href="#i-play"/></svg>Run selected<span id="runseln"></span></button>
+              <div class="pickhint" id="pickhint">Attach the regional sheets first.</div>
+            </div>
+          </div>
         </div>
         <div class="pipeline" id="pipeline" hidden></div>
       </div>
+    </aside>
+   </div>
+  </main>
 
-      <!-- Planning assistant -->
-      <div class="card assistant" id="assistant">
-        <div class="chd">
-          <div><h2>Planning assistant</h2><p>Ask about the consolidated plan. Figures come from your data, not the model.</p></div>
-          <div class="chdacts">
+  <!-- ===== Architecture view ===== -->
+  <main class="view" id="viewarch" role="tabpanel" aria-labelledby="tabarch" hidden>
+   <div class="archwrap">
+    <div class="card archcard">
+      <div class="chd">
+        <div><h2>System architecture</h2><p>What happens in one run, service by service. Click a step (or press Play) to see which parts it uses. The numbers come from code, not AI: a normal run makes 0 AI calls in the pipeline and 1 for the narrative. Agent status is live.</p></div>
+        <div class="legend"><span><i class="lg http"></i>HTTPS</span><span><i class="lg mcp"></i>MCP tool call (pipeline, ID token)</span><span><i class="lg a2a"></i>A2A (fallback, one-agent runs)</span></div>
+      </div>
+      <div class="archgrid">
+       <div class="arch2" id="arch">
+        <svg class="links" id="archlinks" aria-hidden="true"></svg>
+
+        <div class="lane lbl" style="grid-area:l1">Planner</div>
+        <div class="node ui" id="n-ui" style="grid-area:ui">
+          <div class="nh"><b>Planner's browser</b><em>SupplyIQ web app</em></div>
+          <div class="tabsrow"><span>Plan: upload · run</span><span>Dashboard</span><span>Data</span><span>Assistant</span><span>Download: Excel · PDF · CSV · JSON · ODS</span></div>
+        </div>
+
+        <div class="lane lbl" style="grid-area:l2">Cloud Run<br><small>adk-orchestrator</small></div>
+        <div class="node svc" id="n-gw" style="grid-area:gw">
+          <div class="nh"><b>Upload, convert &amp; merge</b><em>FastAPI</em></div>
+          <small>Converts every structured file (Excel, CSV, TSV, JSON, ODS, XLS, Parquet, PDF text tables) to Excel and saves it to the run folder. Regions not uploaded, and the product master if none, come from BigQuery. Rate limits per caller.</small>
+        </div>
+        <div class="node hub" id="n-orch" style="grid-area:orch">
+          <div class="nh"><b>Orchestrator</b><em>MCP pipeline</em></div>
+          <small>Calls each agent's tool directly over MCP with a Google ID token, in dependency order: no AI model, no tokens. Falls back to A2A if an agent's MCP endpoint is unreachable.</small>
+          <div class="flow">Data Steward → Forecaster → Stock Planner ∥ Cost</div>
+        </div>
+        <div class="node svc" id="n-wb" style="grid-area:wb">
+          <div class="nh"><b>Workbook builder</b><em>Python + Gemini</em></div>
+          <small>consolidated_forecast.xlsx: 14 sheets, including Reorder Plan and Statistical Forecast. Gemini writes the narrative: the run's 1 AI call.</small>
+        </div>
+        <div class="node svc" id="n-rep" style="grid-area:rep">
+          <div class="nh"><b>Reports, what-if &amp; freight</b><em>FastAPI · Python</em></div>
+          <small>Dashboard · freight land / sea / air with an arrival check · what-if (in memory, nothing saved) · what changed vs the previous run · data quality · downloads (Excel, PDF, CSV, JSON, ODS)</small>
+        </div>
+        <div class="node side2" id="n-an" style="grid-area:an">
+          <div class="nh"><b>Planning assistant</b><em>ADK LlmAgent</em></div>
+          <small>Gemini answers with tools (demand &amp; supply, freight, what changed, what-if) and never computes numbers itself. Chats saved to BigQuery; also served as the AskAI REST API.</small>
+        </div>
+
+        <div class="lane lbl" style="grid-area:l3">Agents<br><small>4 private Cloud Run services</small></div>
+        <div class="node agent" id="n-ds" style="grid-area:ds">
+          <div class="nh"><span class="st" data-agent="data_steward"></span><b>Data Steward</b><em>adk-data-steward</em></div>
+          <div class="chip2"><span>MCP :9101</span>intake_sheets()</div>
+          <small>Reads every layout, checks rows and sets bad ones aside with a reason. An unknown layout is mapped once by Gemini, checked by code, and remembered.</small>
+          <div class="outs"><span>intake.json</span><span class="bq">demand</span></div>
+        </div>
+        <div class="node agent" id="n-fc" style="grid-area:fc">
+          <div class="nh"><span class="st" data-agent="forecaster"></span><b>Forecaster</b><em>adk-forecaster</em></div>
+          <div class="chip2"><span>MCP :9102</span>forecast_consensus()</div>
+          <small>Consensus plan and forecast value added; TimesFM 3.0 forecast in BigQuery with a P10–P90 range and a 6-month backtest, cached per series</small>
+          <div class="outs"><span>forecast.json</span><span class="bq">forecast · _regional · _fva</span></div>
+        </div>
+        <div class="node agent" id="n-sp" style="grid-area:sp">
+          <div class="nh"><span class="st" data-agent="stock_planner"></span><b>Stock Planner</b><em>adk-stock-planner</em></div>
+          <div class="chip2"><span>MCP :9103</span>supply_risk()</div>
+          <small>Stock projection, capacity, expiry and risk; reorder plan: safety stock, reorder point, order now, P90 stock-out date</small>
+          <div class="outs"><span>supply.json</span><span class="bq">supply_projection · supply_risk</span></div>
+        </div>
+        <div class="node agent" id="n-co" style="grid-area:co">
+          <div class="nh"><span class="st" data-agent="cost"></span><b>Cost</b><em>adk-cost</em></div>
+          <div class="chip2"><span>MCP :9104</span>cost_plan()</div>
+          <small>Drug cost + freight = landed cost, margins</small>
+          <div class="outs"><span>cost.json</span><span class="bq">cost_lines · cost_by_sku · cost_totals</span></div>
+        </div>
+        <div class="agentnote" style="grid-area:an2">In a run, the orchestrator calls each agent's tool <b>directly over MCP</b> → <b>Python computes</b> the numbers → <b>0 AI calls</b>. Each agent also has a Gemini brain, used only when it is called over <b>A2A</b> (the fallback, or a one-agent run). Only the orchestrator's identity may call the agents.</div>
+
+        <div class="lane lbl" style="grid-area:l4">Google Cloud<br><small>data &amp; AI</small></div>
+        <div class="node store" id="n-gcs" style="grid-area:gcs">
+          <div class="nh"><b>Cloud Storage</b><em>run-store</em></div>
+          <small>One folder per run: input/ · product_master.xlsx · intake / forecast / supply / cost .json · changes.json · consolidated_forecast.xlsx. Caches: _timesfm (forecasts) and _layouts (learned layouts).</small>
+        </div>
+        <div class="node bqn" id="n-bq" style="grid-area:bq">
+          <div class="nh"><b>BigQuery</b><em>qi-ai-sbx.supplyiq</em></div>
+          <small><b>demand</b> (current data = newest upload per region) · product_master · forecast · supply · cost tables · runs · run_events (steps, AI calls, what changed) · workbooks · chat_messages. <b>AI.FORECAST</b> runs TimesFM 3.0 here.</small>
+        </div>
+        <div class="node ai" id="n-ai" style="grid-area:ai">
+          <div class="nh"><b>Gemini 2.5 Flash</b><em>Vertex AI</em></div>
+          <small>Used for three things only: the workbook narrative, the assistant, and mapping a file layout it has never seen. Never for the numbers.</small>
+        </div>
+        <div class="node ops" id="n-log" style="grid-area:log">
+          <div class="nh"><b>Cloud Logging</b><em>+ Cloud Build</em></div>
+          <small>Every service logs JSON. Built with Cloud Build, images in Artifact Registry. Cloud Run IAM keeps the agents private.</small>
+        </div>
+       </div>
+
+       <aside class="steps">
+        <div class="stepshd"><b>One run, step by step</b><button class="btn" id="archplay" type="button"><svg><use href="#i-play"/></svg>Play</button></div>
+        <ol id="archsteps">
+          <li data-hl="n-ui n-gw n-gcs n-bq"><b>Upload &amp; convert</b>The files you drop (Excel, CSV, TSV, JSON, ODS, XLS, Parquet, PDF text tables) are converted to Excel and saved to the run's folder in Cloud Storage. A product master you attach is also loaded into BigQuery.</li>
+          <li data-hl="n-gw n-bq"><b>Fill in from BigQuery</b>Regions you didn't upload, and the product master if none was attached, are taken from BigQuery's current data. <i>Run on BigQuery data</i> starts here.</li>
+          <li data-hl="n-orch n-ds n-gcs n-bq"><b>Data Steward</b>The orchestrator calls <code>intake_sheets</code> directly over MCP. Python reads every layout, checks the rows and consolidates → intake.json, and the rows become BigQuery's new current data. Only a layout never seen before goes to Gemini, once.</li>
+          <li data-hl="n-orch n-fc n-gcs n-bq"><b>Forecaster</b>Builds the consensus plan, checks whether the regions' changes helped, and runs TimesFM in BigQuery (<code>AI.FORECAST</code>) with a backtest; unchanged series come from the cache → forecast.json and the forecast tables.</li>
+          <li data-hl="n-orch n-sp n-co n-gcs n-bq"><b>Stock Planner ∥ Cost</b>Run in parallel: supply risk (stock, capacity, expiry) and the reorder plan, and cost and margins → supply.json, cost.json and their tables.</li>
+          <li data-hl="n-wb n-rep n-ai n-gcs n-bq n-log"><b>Workbook &amp; what changed</b>The 14-sheet workbook is assembled (Gemini writes the narrative: the run's 1 AI call) and saved. The plan is compared with the previous run in code; the run, its AI-call count and what changed are recorded in BigQuery.</li>
+          <li data-hl="n-rep n-an n-ui n-gcs n-bq n-ai"><b>Insights</b>The Dashboard shows the plan, the TimesFM range, the reorder plan and freight; the what-if reruns the maths in memory. The Data page reads BigQuery. The assistant answers with tools. <i>Download</i> gives Excel, PDF, CSV, JSON or ODS.</li>
+        </ol>
+        <p class="stepsnote">Also deployed: <b>adk-mcp-tools</b>, which offers all four tools at one MCP endpoint for other MCP clients. A run doesn't use it.</p>
+       </aside>
+      </div>
+      <div class="archnote" id="archnote">Checking agents…</div>
+    </div>
+   </div>
+  </main>
+  <!-- ===== Data: what is in BigQuery (the data store for the plan's inputs) ===== -->
+  <main class="view" id="viewdata" role="tabpanel" hidden>
+   <div class="datawrap">
+    <div class="card">
+      <div class="chd">
+        <div><h2>Data in BigQuery</h2><p id="datasub">The current data for each region: its newest upload.</p></div>
+        <div class="chdacts"><button class="btn" id="dataupload" type="button"><svg><use href="#i-upload"/></svg>Upload new sheets</button>
+          <button class="btn primary" id="datarun" type="button"><svg><use href="#i-play"/></svg>Run analysis on this data</button></div>
+      </div>
+      <div id="databody"><div class="muted">Loading…</div></div>
+      <section class="dq" id="dq" hidden><h3>Data quality · latest plan</h3><p id="dqsub" class="muted"></p><div id="dqbody"></div></section>
+      <p class="datanote">Uploading a region's sheet replaces that region's data in BigQuery; the other regions keep theirs.
+        A run always covers every region: regions you don't upload are taken from BigQuery.</p>
+    </div>
+   </div>
+  </main>
+  <!-- ===== Dashboard: headline numbers + charts for decision makers ===== -->
+  <main class="view" id="viewdash" role="tabpanel" hidden>
+   <div class="bi">
+    <div class="bihead">
+      <div class="bititle"><h2>S&amp;OP executive dashboard</h2><p id="dashmeta">Latest plan</p></div>
+      <div class="bifilters" id="bifilters" hidden>
+        <label class="bisel"><span>Region</span><select id="fRegion"></select></label>
+        <label class="bisel"><span>Product</span><select id="fProduct"></select></label>
+        <button class="btn ghost" id="fReset" type="button" hidden>Reset filters</button>
+        <button class="btn" id="dashprint" type="button"><svg><use href="#i-download"/></svg>Export PDF</button>
+      </div>
+    </div>
+    <div class="dashstate" id="dashstate">Loading…</div>
+    <div id="dashbody" hidden>
+     <div class="bikpis" id="dkpis"></div>
+     <div class="bigrid">
+      <section class="tile s8"><div class="thd"><div><h3>Demand trend</h3><p>Units per month, all regions · <b>actual</b> = units used (history) · <b>plan</b> = the regions' agreed forecast · dashed = statistical forecast</p></div><button class="dtoggle" type="button">Table</button></div>
+        <div class="dchart" style="height:290px"><canvas id="ch_trend" role="img" aria-label="Demand trend"></canvas></div><div class="dtable" id="t_trend"></div></section>
+      <section class="tile s4"><div class="thd"><div><h3 id="mixtitle">Revenue mix by region</h3><p id="mixsub">Planned units × each product's selling price, plan months</p></div><button class="dtoggle" type="button">Table</button></div>
+        <div class="dchart mixwrap"><div class="mixdonut"><canvas id="ch_mix" role="img" aria-label="Revenue mix"></canvas><div class="dcenter"><b id="mixtotal"></b><small>revenue</small></div></div><ul class="dlegend" id="mixlegend"></ul></div>
+        <div class="dtable" id="t_mix"></div></section>
+      <section class="tile s6"><div class="thd"><div><h3>Demand vs planned supply</h3><p>Units per plan month · <b>demand</b> = what the regions expect to need · <b>supply</b> = what the plants plan to ship</p></div><button class="dtoggle" type="button">Table</button></div>
+        <div class="dchart" style="height:260px"><canvas id="ch_dvs" role="img" aria-label="Demand vs planned supply"></canvas></div><div class="dtable" id="t_dvs"></div></section>
+      <section class="tile s6"><div class="thd"><div><h3>Net margin by product</h3><p>Revenue − drug cost − freight, per product, plan months</p></div><button class="dtoggle" type="button">Table</button></div>
+        <div class="dchart" style="height:260px"><canvas id="ch_margin" role="img" aria-label="Net margin by product"></canvas></div><div class="dtable" id="t_margin"></div></section>
+      <section class="tile s12"><div class="thd"><div><h3>Planned demand · region × month</h3><p>Units each region's team forecasts it will need (the <b>Team Forecast</b> in its sheet) · darker = more volume · ● = the region's peak month · hover a cell for detail</p></div></div>
+        <div class="heatwrap" id="t_heat"></div></section>
+      <section class="tile s6"><div class="thd"><div><h3>Stock cover &amp; supply risk</h3><p>How many months of demand the projected stock covers at its lowest point · under 1 month = stock-out risk</p></div><button class="dtoggle" type="button">Table</button></div>
+        <div class="dchart" style="height:300px"><canvas id="ch_cover" role="img" aria-label="Stock cover and supply risk"></canvas></div><div class="dtable" id="t_cover"></div></section>
+      <section class="tile s6"><div class="thd"><div><h3>Forecast value added by region</h3><p>On past months: did the regions' manual changes make the forecast more (+) or less (−) accurate than the statistical forecast?</p></div><button class="dtoggle" type="button">Table</button></div>
+        <div class="dchart" style="height:300px"><canvas id="ch_fva" role="img" aria-label="Forecast value added"></canvas></div><div class="dtable" id="t_fva"></div></section>
+      <section class="tile s12"><div class="thd"><div><h3>Product performance</h3><p>Plan months · revenue = units × price · margin after drug cost and freight · click a column to sort</p></div></div>
+        <div class="perfwrap" id="t_perf"></div></section>
+      <section class="tile s6" id="tile_econ"><div class="thd"><div><h3>Unit economics per product</h3><p>How each product's selling price splits into net margin, drug cost and freight · sorted by margin</p></div><button class="dtoggle" type="button">Table</button></div>
+        <div class="dchart" id="econwrap" style="height:300px"><canvas id="ch_econ" role="img" aria-label="Unit economics per product"></canvas></div><div class="dtable" id="t_econ"></div></section>
+      <section class="tile s6" id="tile_usage"><div class="thd"><div><h3>Usage volatility</h3><p id="usagesub">Lowest and highest month against the historic average (0%) · most volatile first</p></div><button class="dtoggle" type="button">Table</button></div>
+        <div class="dchart" id="usagewrap" style="height:300px"><canvas id="ch_usage" role="img" aria-label="Usage volatility"></canvas></div><div class="dtable" id="t_usage"></div></section>
+      <section class="tile s12" id="tile_src"><div class="thd"><div><h3 id="srctitle">Supply sources</h3><p>Plants and supply routes that ship the plan</p></div></div>
+        <div class="chips" id="t_src"></div></section>
+      <section class="tile s12" id="tile_freight"><div class="thd"><div><h3>Freight mode comparison · land, sea, air</h3>
+        <p>Cost per unit and transit days for every supply lane · <b>Suggested</b> = the cheapest mode that arrives (lead time + transit) before stock runs short · follows the filters</p></div></div>
+        <div class="perfwrap fmwrap" id="t_freight"></div><p class="fmnote" id="fmnote"></p></section>
+      <section class="tile s8" id="tile_tf"><div class="thd"><div><h3>Statistical forecast range · TimesFM</h3><p id="tfsub">Units per month · <b>actual</b> = units used · <b>plan</b> = consensus · shaded = TimesFM likely range (P10–P90) · follows the filters</p></div><button class="dtoggle" type="button">Table</button></div>
+        <div class="dchart" style="height:290px"><canvas id="ch_tf" role="img" aria-label="TimesFM forecast range"></canvas></div><div class="dtable" id="t_tf"></div></section>
+      <section class="tile s4" id="tile_wape"><div class="thd"><div><h3>Forecast accuracy · backtest</h3><p>TimesFM error on the last 6 known months (WAPE: lower is better) · per region</p></div><button class="dtoggle" type="button">Table</button></div>
+        <div class="dchart" id="wapewrap" style="height:290px"><canvas id="ch_wape" role="img" aria-label="Backtest error by region"></canvas></div><div class="dtable" id="t_wape"></div></section>
+      <section class="tile s12" id="tile_pol"><div class="thd"><div><h3>Reorder plan · next month</h3>
+        <p id="polsub">Safety stock from the forecast range (z × σ × √lead time) · reorder point = demand over lead time + safety stock · order up to = reorder point + one review period · follows the product filter</p></div></div>
+        <div class="perfwrap" id="t_pol"></div></section>
+      <section class="tile s12" id="tile_wi"><div class="thd"><div><h3>What-if · try other settings</h3>
+        <p>Reruns the supply, reorder and cost maths on this plan with your settings · nothing is saved, no AI · whole plan (ignores the filters)</p></div>
+        <button class="btn ghost" id="wireset" type="button">Reset</button></div>
+        <div class="wiform">
+          <label><span>Demand <output id="wo_demand">100%</output></span><input type="range" id="wi_demand" min="50" max="200" step="5" value="100"></label>
+          <label><span>Service level <output id="wo_sl">95%</output></span><input type="range" id="wi_sl" min="80" max="99.5" step="0.5" value="95"></label>
+          <label><span>Review period <output id="wo_rev">30 days</output></span><input type="range" id="wi_rev" min="7" max="90" step="1" value="30"></label>
+          <label><span>Lead-time change <output id="wo_lead">+0 days</output></span><input type="range" id="wi_lead" min="-30" max="60" step="1" value="0"></label>
+        </div>
+        <div id="wiout" aria-live="polite"></div></section>
+     </div>
+    </div>
+   </div>
+  </main>
+  <!-- ===== Assistant: chat history on the left, the conversation on the right ===== -->
+  <main class="view" id="viewassist" role="tabpanel" aria-labelledby="tabassist" hidden>
+   <div class="assistlayout">
+    <aside class="card chatside">
+      <button class="btn primary newconv" id="newconv" type="button"><svg><use href="#i-plus"/></svg>New chat</button>
+      <div class="chlabel">Recent chats</div>
+      <div class="convlist" id="convlist" role="list" aria-label="Recent chats"><div class="muted">No chats yet</div></div>
+    </aside>
+    <section class="card assistant" id="assistant">
+      <div class="chd">
+        <div class="convhd"><h2 id="convtitle">New chat</h2>
+          <div class="actx" id="actx"><span class="adot"></span><span id="actxt">No plan yet. The assistant answers once a plan is consolidated.</span>
+            <a href="#" class="link" id="gotoplan">Go to plan</a></div></div>
+        <div class="chdacts">
             <div class="sugwrap">
               <button class="btn ghost sm" id="sugbtn" type="button">Suggestions<svg><use href="#i-chev"/></svg></button>
               <div class="sugmenu" id="sugmenu" hidden>
@@ -118,42 +365,45 @@
                 <a>Maximum, minimum and average monthly usage over 5 years — as a table</a>
               </div>
             </div>
-            <button class="btn ghost sm icon" id="clearchat" type="button" title="Clear conversation"><svg><use href="#i-trash"/></svg></button>
-          </div>
+            <button class="btn ghost sm icon" id="clearchat" type="button" title="New chat" aria-label="New chat"><svg><use href="#i-plus"/></svg></button>
         </div>
-        <div class="chat" id="chat">
+      </div>
+        <div class="chat" id="chat" role="log" aria-live="polite" aria-label="Conversation">
           <div class="chatempty" id="chatempty">
             <span class="eico"><svg><use href="#i-spark"/></svg></span>
             <b>Ask the planning assistant</b>
-            <span>Demand vs supply, freight and drug costs, stock-outs, reorder timing, expiry, usage history and margins — available once a plan is consolidated.</span>
+            <span id="aihint">Ask about demand vs supply, freight and drug costs, stock-outs, reorder timing, expiry, usage history and margins in your plan.</span>
+            <div class="sugchips" id="sugchips">
+              <button type="button">Which products are at high risk, and why?</button>
+              <button type="button">What will expire unsold, and what does it cost us?</button>
+              <button type="button">When should I reorder, given the lead times?</button>
+              <button type="button">Landed cost and net margin by drug — as a table</button>
+            </div>
           </div>
         </div>
-        <div class="composer">
-          <textarea id="q" rows="1" placeholder="Ask a question about the consolidated plan…"></textarea>
-          <button class="send" id="send" type="button" title="Send"><svg><use href="#i-send"/></svg></button>
-        </div>
-        <div class="disclaimer">AI-generated answers from your consolidated data · verify figures before acting on them.</div>
+      <div class="composer">
+        <textarea id="q" rows="1" placeholder="Ask about the plan…" aria-label="Ask the planning assistant"></textarea>
+        <button class="send" id="send" type="button" title="Send" aria-label="Send"><svg><use href="#i-send"/></svg></button>
       </div>
+      <div class="disclaimer">AI answers from your consolidated data · verify figures before acting on them.</div>
     </section>
-
-    <!-- Plan summary -->
-    <aside class="col">
-      <div class="card summary">
-        <div class="chd">
-          <div><h2>Plan summary</h2><p id="summeta">No consolidation yet</p></div>
-          <a href="#" id="dl2" class="link" style="display:none"><svg><use href="#i-download"/></svg>Workbook</a>
-        </div>
-        <div id="sumbody"><div class="sumempty">Run a consolidation to see demand, cost &amp; margin, supply risk and usage history here.</div></div>
-      </div>
-    </aside>
+   </div>
   </main>
 </div>
+
+
+<div class="modal" id="hmodal" style="display:none"><div class="mbox">
+  <div class="mhd"><div><b>Recent runs</b><small>What changed in the latest plan, and every finished plan</small></div><span class="x" id="hclose" title="Close"><svg><use href="#i-x"/></svg></span></div>
+  <div class="mbody"><section class="hchanged" id="hchanged" hidden aria-live="polite"></section><div class="runlist" id="hlist">Loading…</div></div>
+</div></div>
 
 <div class="modal" id="amodal" style="display:none"><div class="mbox">
   <div class="mhd"><div><b>Agent fleet</b><small id="asub">Checking agents…</small></div><button class="arefresh" id="arefresh" type="button">Refresh</button><span class="x" id="aclose" title="Close"><svg><use href="#i-x"/></svg></span></div>
   <div class="mbody" id="alist">Loading…</div>
 </div></div>
 
-<script src="static/app.js?v=12"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="static/dashboard.js?v=10"></script>
+<script src="static/app.js?v=48"></script>
 </body>
 </html>

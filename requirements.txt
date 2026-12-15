@@ -12,3 +12,11 @@ pandas>=2.0
 numpy>=1.24
 openpyxl>=3.1
 google-cloud-storage>=2.16
+google-cloud-bigquery>=3.20
+# other formats: .xls / .ods in; .ods and PDF report out
+xlrd>=2.0
+odfpy>=1.4
+reportlab>=4.0
+# Parquet and PDF (text tables) inputs
+pyarrow>=15
+pdfplumber>=0.11

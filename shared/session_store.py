@@ -1,0 +1,175 @@
+"""Chat sessions for outside chat apps (the AskAI gateway, ui/askai.py), kept in the run-store:
+Cloud Storage on Cloud Run, a local folder on a laptop.
+
+Sessions are NOT kept in memory, because Cloud Run may answer create_session and the next
+query from different instances. Each session is one JSON file:
+
+    <RUN_STORE>/_sessions/<app>/<user_id>/<session_id>.json
+
+in the shape of an ADK session (camelCase, as ADK's session.model_dump(by_alias=True) writes it),
+which is what AskAI already reads from its other agents:
+
+    {"id", "appName", "userId", "state": {...}, "events": [...], "lastUpdateTime": <epoch seconds>}
+
+Each event: {"id", "invocationId", "author", "timestamp", "content": {"role", "parts": [{"text"}]}}.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+import uuid
+from pathlib import Path
+
+from shared import run_store as S
+
+_ROOT = "_sessions"
+_SAFE = re.compile(r"^[A-Za-z0-9._@-]{1,128}$")
+
+
+def valid_id(x: str) -> bool:
+    """User and session ids become path parts: letters, digits and . _ @ - only."""
+    return bool(_SAFE.match(x or "")) and ".." not in x
+
+
+def _local(app: str, user_id: str, session_id: str = "") -> Path:
+    d = Path(S.RUN_STORE) / _ROOT / app / user_id
+    d.mkdir(parents=True, exist_ok=True)
+    return d / f"{session_id}.json" if session_id else d
+
+
+def save(session: dict) -> dict:
+    session["lastUpdateTime"] = time.time()
+    body = json.dumps(session)
+    app, user, sid = session["appName"], session["userId"], session["id"]
+    if S._IS_GCS:
+        S._blob(_ROOT, app, user, f"{sid}.json").upload_from_string(body, content_type="application/json")
+    else:
+        _local(app, user, sid).write_text(body, encoding="utf-8")
+    return session
+
+
+def create(app: str, user_id: str, state: dict | None = None) -> dict:
+    return save({"id": uuid.uuid4().hex, "appName": app, "userId": user_id,
+                 "state": dict(state or {}), "events": [], "lastUpdateTime": time.time()})
+
+
+def get(app: str, user_id: str, session_id: str) -> dict | None:
+    if not (valid_id(user_id) and valid_id(session_id)):
+        return None
+    if S._IS_GCS:
+        blob = S._blob(_ROOT, app, user_id, f"{session_id}.json")
+        return json.loads(blob.download_as_text()) if blob.exists() else None
+    p = _local(app, user_id, session_id)
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def delete(app: str, user_id: str, session_id: str) -> bool:
+    if not (valid_id(user_id) and valid_id(session_id)):
+        return False
+    if S._IS_GCS:
+        blob = S._blob(_ROOT, app, user_id, f"{session_id}.json")
+        if not blob.exists():
+            return False
+        blob.delete()
+        clear_files(app, user_id, session_id)
+        return True
+    p = _local(app, user_id, session_id)
+    if not p.exists():
+        return False
+    p.unlink()
+    clear_files(app, user_id, session_id)
+    return True
+
+
+# --------------------------------------------------------------------------- #
+# Files a user uploads into a chat, kept next to the session until a plan is built:
+#     <RUN_STORE>/_sessions/<app>/<user_id>/<session_id>_files/<name>
+# --------------------------------------------------------------------------- #
+_NAME = re.compile(r"[^A-Za-z0-9._ ()-]+")
+
+
+def safe_name(name: str) -> str:
+    """A file name that is safe as a path part (no folders, no odd characters)."""
+    base = Path(str(name or "file").replace("\\", "/")).name
+    return (_NAME.sub("_", base).strip(" .") or "file")[:120]
+
+
+def _files_dir(app: str, user_id: str, session_id: str) -> Path:
+    d = _local(app, user_id) / f"{session_id}_files"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _files_prefix(app: str, user_id: str, session_id: str) -> str:
+    _, prefix = S._gcs_split()
+    return "/".join(p for p in [prefix, _ROOT, app, user_id, f"{session_id}_files"] if p) + "/"
+
+
+def save_file(app: str, user_id: str, session_id: str, name: str, data: bytes) -> str:
+    name = safe_name(name)
+    if S._IS_GCS:
+        S._blob(_ROOT, app, user_id, f"{session_id}_files", name).upload_from_string(data)
+    else:
+        (_files_dir(app, user_id, session_id) / name).write_bytes(data)
+    return name
+
+
+def read_file(app: str, user_id: str, session_id: str, name: str) -> bytes | None:
+    name = safe_name(name)
+    if S._IS_GCS:
+        blob = S._blob(_ROOT, app, user_id, f"{session_id}_files", name)
+        return blob.download_as_bytes() if blob.exists() else None
+    p = _files_dir(app, user_id, session_id) / name
+    return p.read_bytes() if p.exists() else None
+
+
+def delete_file(app: str, user_id: str, session_id: str, name: str) -> None:
+    name = safe_name(name)
+    if S._IS_GCS:
+        blob = S._blob(_ROOT, app, user_id, f"{session_id}_files", name)
+        if blob.exists():
+            blob.delete()
+    else:
+        (_files_dir(app, user_id, session_id) / name).unlink(missing_ok=True)
+
+
+def clear_files(app: str, user_id: str, session_id: str) -> None:
+    """Best-effort: a file that can't be removed now (locked by a sync tool, say) is left behind."""
+    try:
+        if S._IS_GCS:
+            for blob in S._bucket().list_blobs(prefix=_files_prefix(app, user_id, session_id)):
+                blob.delete()
+        else:
+            d = _local(app, user_id) / f"{session_id}_files"
+            if d.exists():
+                for p in d.iterdir():
+                    p.unlink(missing_ok=True)
+                d.rmdir()
+    except Exception:  # noqa: BLE001 - the session no longer lists them, which is what matters
+        pass
+
+
+def list_for(app: str, user_id: str) -> list[dict]:
+    """The user's sessions without their events (as ADK's list_sessions returns them), newest first."""
+    if not valid_id(user_id):
+        return []
+    out = []
+    if S._IS_GCS:
+        _, prefix = S._gcs_split()
+        key = "/".join(p for p in [prefix, _ROOT, app, user_id] if p) + "/"
+        for blob in S._bucket().list_blobs(prefix=key):
+            rest = blob.name[len(key):]
+            if rest.endswith(".json") and "/" not in rest:      # not an uploaded file in <session>_files/
+                out.append(json.loads(blob.download_as_text()))
+    else:
+        out = [json.loads(p.read_text(encoding="utf-8")) for p in _local(app, user_id).glob("*.json")]
+    for s in out:
+        s["events"] = []
+    return sorted(out, key=lambda s: s.get("lastUpdateTime") or 0, reverse=True)
+
+
+def event(author: str, text: str, invocation_id: str) -> dict:
+    """One ADK-shaped event: the user's message (author "user") or an agent's reply."""
+    return {"id": uuid.uuid4().hex[:8], "invocationId": invocation_id, "author": author, "timestamp": time.time(),
+            "content": {"role": "user" if author == "user" else "model", "parts": [{"text": text}]}}

@@ -20,6 +20,10 @@ import time
 import httpx
 import uvicorn
 
+from shared.cloud_log import setup as setup_logging
+
+setup_logging()   # JSON logs for Cloud Logging on Cloud Run
+
 ROLE = os.environ.get("SERVICE_ROLE", "").lower().strip()
 PORT = int(os.environ.get("PORT", "8080"))
 
@@ -29,9 +33,20 @@ REMOTE_AGENTS = {"data-steward": "agents.remote_a2a.data_steward.main",
                  "cost": "agents.remote_a2a.cost.main"}
 
 
+def agent_app(role: str):
+    """A remote agent's service: A2A at / and its tool over MCP at /mcp."""
+    from agents.common import ROLES
+    from agents.remote_a2a import public_mcp
+    module = REMOTE_AGENTS[role]
+    tool = importlib.import_module(module.rsplit(".", 1)[0] + ".tool")
+    name, tool_name, _ = ROLES[role]
+    return public_mcp.with_mcp(importlib.import_module(module).app,
+                               public_mcp.mcp_app(name, getattr(tool, tool_name)))
+
+
 def role_app(role: str):
     if role in REMOTE_AGENTS:
-        return importlib.import_module(REMOTE_AGENTS[role]).app
+        return agent_app(role)
     if role == "orchestrator":
         return importlib.import_module("agents.orchestrator.main").app
     if role == "mcp":
@@ -46,7 +61,7 @@ def run_all() -> None:
     for role, module in REMOTE_AGENTS.items():
         port = A2A_PORTS[role]
         os.environ["PORT"] = str(port)            # the agent card advertises this port
-        app = importlib.import_module(module).app
+        app = agent_app(role)
         threading.Thread(target=uvicorn.Server(uvicorn.Config(
             app, host=host, port=port, log_level="warning")).run, daemon=True).start()
         print(f"  A2A agent '{role}' -> http://{host}:{port}")

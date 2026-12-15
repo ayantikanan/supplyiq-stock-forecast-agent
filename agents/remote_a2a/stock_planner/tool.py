@@ -9,7 +9,7 @@ import os
 import socket
 import time
 
-from engine import supply
+from engine import config as C, policy, supply
 from shared import run_store as S
 
 
@@ -21,13 +21,24 @@ def supply_risk(run_id: str) -> str:
     consensus = S.obj_to_df(fc.get("consensus"))
     master = S.load_master(run_id)
     sp = supply.run(consensus, master)
+    history = None
+    if "TimesFM_P50" not in consensus.columns:        # no TimesFM range: use the history's volatility
+        data = S.obj_to_df(S.read_json(run_id, "intake.json").get("data"))
+        if not data.empty:
+            h = data[(data["Horizon"] == "History") & data["Actual"].notna()]
+            history = h.groupby(["SKU", "Month"], as_index=False)["Actual"].sum()
+    pol = policy.plan_table(consensus, master, history, service_level=C.SERVICE_LEVEL, review_days=C.REVIEW_DAYS)
     S.write_json(run_id, "supply.json", {
         "projection": S.df_to_obj(sp.projection),
         "risk": S.df_to_obj(sp.risk),
+        "policy": S.df_to_obj(pol),
+        "policy_settings": {"service_level": C.SERVICE_LEVEL, "review_days": C.REVIEW_DAYS},
         "notes": sp.notes,
     })
     high = int((sp.risk["Risk_Level"] == "High").sum()) if not sp.risk.empty else 0
-    return f"Supply done: {0 if sp.risk.empty else len(sp.risk)} SKUs assessed, {high} high-risk."
+    orders = int(pol["Order_Now"].sum()) if not pol.empty else 0
+    return (f"Supply done: {0 if sp.risk.empty else len(sp.risk)} SKUs assessed, {high} high-risk; "
+            f"{orders} to reorder now ({C.SERVICE_LEVEL:.0%} service level).")
 
 
 # ── This agent's own MCP server: Streamable HTTP on its own port ─────────────
