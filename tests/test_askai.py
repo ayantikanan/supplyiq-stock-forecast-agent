@@ -678,3 +678,49 @@ def test_answers_before_a_plan_are_streamed(client, monkeypatch):
     ev = _events(client, _session(client), "How do you make the forecast?", stream_text=True)
     r = next(e["content"] for e in ev if e["type"] == "ai_response")
     assert r["text"].startswith("The Data Steward reads your files.\n\n") and _typed(ev, r["id"]) == r["text"]
+
+
+# ----------------------------------------------------------------------------- how Gemini really streams
+
+@pytest.fixture
+def gemini_wire(monkeypatch):
+    """The agent's own model class, with the network replaced by what Gemini sends when it streams: after a
+    function call comes one more, empty chunk (found on the live service: ADK took it for the end of the answer)."""
+    from google.adk.models import LlmResponse
+    from google.adk.models.google_llm import Gemini
+    from google.genai import types
+    seen = {"stream": [], "broken": False}
+
+    async def wire(self, llm_request, stream=False):
+        seen["stream"].append(stream)
+        msg = lambda *p: types.Content(role="model", parts=list(p))              # noqa: E731
+        if not any(p.function_response for c in llm_request.contents for p in c.parts or []):
+            run_id = re.search(r"run_id=(\w+)", str(llm_request.contents)).group(1)
+            yield LlmResponse(content=msg(types.Part(function_call=types.FunctionCall(name="query_planning_data", args={"run_id": run_id}))))
+            if stream:
+                yield LlmResponse(content=msg(types.Part(text="")))
+            return
+        if stream and seen["broken"]:
+            yield LlmResponse(content=msg(types.Part(text="")))
+            return
+        for w in ("North America ", "plans the most.") if stream else ():
+            yield LlmResponse(content=msg(types.Part(text=w)), partial=True)
+        yield LlmResponse(content=msg(types.Part(text="North America plans the most.")))
+        if stream:
+            yield LlmResponse(content=msg(types.Part(text="")))
+    monkeypatch.setattr(Gemini, "generate_content_async", wire)
+    return seen
+
+
+def test_streamed_answer_after_a_lookup(client, built, gemini_wire):
+    ev = _events(client, built[0], "Which region plans the most demand?", stream_text=True)
+    r = next(e["content"] for e in ev if e["type"] == "ai_response")
+    assert r["text"] == "North America plans the most." == _typed(ev, r["id"])
+    assert gemini_wire["stream"] == [True, True] and [a["label"] for a in r["metadata"]["activity"]] == ["Reading the plan's figures"]
+
+
+def test_empty_stream_falls_back_to_a_whole_answer(client, built, gemini_wire):
+    gemini_wire["broken"] = True
+    ev = _events(client, built[0], "Which region plans the most demand?", stream_text=True)
+    r = next(e["content"] for e in ev if e["type"] == "ai_response")
+    assert r["text"] == "North America plans the most." == _typed(ev, r["id"]) and gemini_wire["stream"][-1] is False

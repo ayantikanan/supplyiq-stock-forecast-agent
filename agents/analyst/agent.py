@@ -3,14 +3,30 @@ about a consolidated run. It runs inside the orchestrator service."""
 from __future__ import annotations
 
 from google.adk.agents import LlmAgent
+from google.adk.models.google_llm import Gemini
 
 from agents.analyst.tools import compare_freight_modes, compare_plans, data_quality, query_demand_supply, query_planning_data, what_if
 from agents.common import MODEL
 
 
+class AnalystModel(Gemini):
+    """Gemini that keeps going after a lookup when it streams. Gemini ends a streamed function call with
+    an empty chunk; ADK (1.18) takes that as the final answer and never asks the model to write one. So
+    after a function call, only further function calls are passed on."""
+
+    async def generate_content_async(self, llm_request, stream=False):
+        called = False
+        async for r in super().generate_content_async(llm_request, stream):
+            calls = any(p.function_call for p in (r.content.parts if r.content else None) or [])
+            if stream and called and not calls and not r.error_code:
+                continue
+            called = called or calls
+            yield r
+
+
 root_agent = LlmAgent(
     name="analyst",
-    model=MODEL,
+    model=AnalystModel(model=MODEL),
     description="Supply-chain analyst that answers questions about the consolidated plan.",
     instruction=(
         "You are a supply-chain planning analyst assistant. The user's message contains "

@@ -589,6 +589,9 @@ async def _ask_analyst(run_id: str, question: str, history: str, emit=None) -> s
                     answer = t
     finally:
         await U._session_service.delete_session(app_name="sop_adk_chat", user_id="askai", session_id=sid)
+    if emit and not answer:                                   # streaming gave nothing: ask for the whole answer at once
+        log.warning("streamed answer was empty; asking again without streaming", extra={"run_id": run_id})
+        return await _ask_analyst(run_id, question, history)
     return answer or "I couldn't produce an answer. Please try rephrasing the question."
 
 
