@@ -724,3 +724,27 @@ def test_empty_stream_falls_back_to_a_whole_answer(client, built, gemini_wire):
     ev = _events(client, built[0], "Which region plans the most demand?", stream_text=True)
     r = next(e["content"] for e in ev if e["type"] == "ai_response")
     assert r["text"] == "North America plans the most." == _typed(ev, r["id"]) and gemini_wire["stream"][-1] is False
+
+
+def test_build_ends_when_the_last_step_was_slow(client, monkeypatch):
+    """The live timing: the workbook takes a while, then its "done" and the end arrive together. On Python
+    3.11 (the server's) the cancelled progress saver carried on, and the summary never came."""
+    from ui import app as U
+
+    def slow(*a, **k):
+        async def gen():
+            async for line in _fake_run(*a, **k):
+                if '"workbook", "state": "done"' in line:
+                    yield json.dumps({"type": "step", "key": "workbook", "state": "running", "text": "working"}) + "\n"
+                    await asyncio.sleep(3.5)
+                yield line
+        return gen()
+    monkeypatch.setattr(U, "full_run_lines", slow)
+    sid = _session(client)
+    _upload(client, sid, [*DEMO_INPUTS, DEMO_MASTER], names={DEMO_MASTER: "product master.xlsx"})
+    t0 = time.time()
+    replies = _stream(client, sid, "build plan")
+    assert replies[-1]["metadata"]["kind"] == "summary" and time.time() - t0 < 40
+    updated = _get(client, sid)["state"]["build"]
+    time.sleep(2)
+    assert updated["status"] == "done" and _get(client, sid)["state"]["build"] == updated      # nothing writes it any more

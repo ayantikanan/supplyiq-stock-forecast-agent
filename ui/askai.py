@@ -668,7 +668,7 @@ async def _build(session: dict, stored_only: bool) -> AsyncGenerator[Reply, None
         yield _busy_reply(other)
         return
 
-    dirty = asyncio.Event()
+    dirty, over = asyncio.Event(), []                          # over: not empty once the build has ended
 
     async def keep_saved() -> None:
         """Save progress for clients that poll get_session: at most every 1.5 s, at least every BUILD_BEAT_S."""
@@ -677,11 +677,13 @@ async def _build(session: dict, stored_only: bool) -> AsyncGenerator[Reply, None
                 await asyncio.wait_for(dirty.wait(), BUILD_BEAT_S)
             except asyncio.TimeoutError:
                 pass
+            if over:                                          # Python 3.11's wait_for can swallow a cancel, so check
+                return
             dirty.clear()
             build["updated_at"] = time.time()
             snap = json.loads(json.dumps(build))
             try:
-                await change(lambda s: s["state"].update(build=snap))
+                await change(lambda s: None if over else s["state"].update(build=snap))      # never over the final state
             except Exception as exc:  # noqa: BLE001 - progress is best-effort
                 log.warning("build progress not saved: %s", exc)
             await asyncio.sleep(1.5)
@@ -740,11 +742,9 @@ async def _build(session: dict, stored_only: bool) -> AsyncGenerator[Reply, None
         log.exception("AskAI build %s failed", run_id)
         failed = f"{type(exc).__name__}: {exc}"
     finally:
+        over.append(True)
         saver.cancel()
-        try:
-            await saver
-        except asyncio.CancelledError:
-            pass
+        await asyncio.wait({saver}, timeout=10)               # bounded: progress must never hold up the summary
         if not ok:
             for s_ in build["steps"]:
                 if s_["state"] == "running":
