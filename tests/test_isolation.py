@@ -217,3 +217,16 @@ def test_cloud_storage_list_survives_a_chat_deleted_meanwhile(monkeypatch):
     monkeypatch.setattr(S, "_bucket", lambda: SimpleNamespace(list_blobs=lambda prefix: blobs))
     out = store.list_for("supplyiq", "u")
     assert [s["id"] for s in out] == [str(i) for i in reversed(range(30))] and out[0]["events"] == []
+
+
+# ------------------------------------------------------------------ deployment
+
+def test_the_home_page_gives_the_key_only_in_a_demo(client, monkeypatch):
+    monkeypatch.setenv("ASKAI_API_KEY", "the-key")
+    monkeypatch.setenv("HOME_PAGE", "askai-demo")
+    monkeypatch.setenv("CLASSIC_UI", "off")
+    monkeypatch.delenv("ASKAI_DEMO", raising=False)
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code == 404 and "the-key" not in str(r.headers)
+    monkeypatch.setenv("ASKAI_DEMO", "on")
+    assert "the-key" in client.get("/", follow_redirects=False).headers["location"]

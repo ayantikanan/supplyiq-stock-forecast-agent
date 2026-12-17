@@ -215,6 +215,14 @@ the newest run is looked up in BigQuery, so any Cloud Run instance can serve it.
 Find one run's logs (Logs Explorer):
 `resource.type="cloud_run_revision" jsonPayload.run_id="<RUN_ID>"`
 
+### Deploy the AskAI agent
+The Stock Forecasting Agent for AskAI runs as its own services (`stock-agent*`), with its own account, bucket and dataset:
+
+```bash
+USER_TOKEN=1 bash deploy/deploy_stock_agent.sh    # production: the AskAI API only, user token required
+DEMO=1 bash deploy/deploy_stock_agent.sh          # separate public demo (stock-agent-demo): demo files only
+```
+
 ### CI/CD with Cloud Build
 Deploy everything from Cloud Build (instead of GitHub Actions):
 ```bash
