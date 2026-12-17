@@ -267,6 +267,7 @@ def test_shared_data_fills_what_the_chat_lacks(monkeypatch):
     from shared import bq_data
     europe = next(p for p in DEMO_INPUTS if "Europe" in p.name).read_bytes()
     monkeypatch.setattr(bq_data, "current_inputs", lambda: ([("region_Europe.xlsx", europe), ("region_APAC.xlsx", b"shared")], b"pm"))
+    monkeypatch.setenv("SHARED_DATA", "on")
     files, pm, src = bq_data.fill_gaps([("region_01_APAC.xlsx", b"mine")], {"APAC"}, None)
     assert [n for n, _ in files] == ["region_01_APAC.xlsx", "region_Europe.xlsx"]
     assert src == {"regions": {"APAC": "upload", "Europe": "shared_data"}, "master": "shared_data"} and pm == b"pm"
@@ -349,7 +350,7 @@ def test_questions_go_to_the_analyst_with_context(client, built, monkeypatch):
     from ui import askai
     seen = {}
 
-    async def fake(run_id, question, history, emit=None):
+    async def fake(run_id, question, history, emit=None, plans=None):
         seen.update(run_id=run_id, question=question, history=history)
         return "Respiclear Junior."
     monkeypatch.setattr(askai, "_ask_analyst", fake)
@@ -370,7 +371,7 @@ def test_unsure_build_asks_first(client, built, monkeypatch):
 def test_failure_is_reported_and_saved(client, built, monkeypatch):
     from ui import askai
 
-    async def boom(*a):
+    async def boom(*a, **k):
         raise RuntimeError("Your default credentials were not found")
     monkeypatch.setattr(askai, "_ask_analyst", boom)
     sid = built[0]

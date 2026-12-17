@@ -51,7 +51,7 @@ fi
 
 COMMON=(--region "$REGION" --project "$PROJECT" --image "$IMAGE" --service-account "$SA"
         --port 8080 --memory 2Gi --cpu 2 --timeout 1800 --max-instances 3 --cpu-boost)
-# PRIVATE_AGENTS=1: the 4 agents need a Google ID token (Cloud Run IAM); only ${SA}, which the
+# PRIVATE_AGENTS=1: the 4 agents and the MCP tools server need a Google ID token (Cloud Run IAM); only ${SA}, which the
 # orchestrator runs as, may call them (shared/auth.py adds the token). Default 1; PRIVATE_AGENTS=0 = public.
 PRIVATE_AGENTS="${PRIVATE_AGENTS:-1}"
 deploy(){ local svc=$1 env=$2 access=${3:---no-invoker-iam-check}
@@ -65,7 +65,7 @@ agent(){ deploy "$1" "$2" "$AGENT_ACCESS"
 
 echo ">> [2/6] MCP tools server (optional: all four tools at /mcp for other MCP clients;"
 echo "         the agents do not use it, each runs its own tool server)"
-deploy adk-mcp-tools "${COMMON_ENV},SERVICE_ROLE=mcp"
+agent adk-mcp-tools "${COMMON_ENV},SERVICE_ROLE=mcp"      # private like the agents: its tools read and write any run
 MCP=$(url adk-mcp-tools)
 
 echo ">> [3/6] the 4 remote A2A agents (each with its own MCP tool server inside)"
@@ -89,10 +89,19 @@ secret(){ gcloud secrets describe "$1" --project "$PROJECT" >/dev/null 2>&1 || \
   retry 3 "secret $1 -> SA" gcloud secrets add-iam-policy-binding "$1" --project "$PROJECT" \
     --member "serviceAccount:${SA}" --role roles/secretmanager.secretAccessor --quiet >/dev/null; }
 secret askai-api-key; secret askai-link-secret
+SECRETS="ASKAI_API_KEY=askai-api-key:latest,LINK_SECRET=askai-link-secret:latest"
+# USER_TOKEN=1: also require a signed user token on every call (shared/user_token.py). Turn it on when the AskAI
+# backend sends it. Once the secret exists, every later deploy keeps the check on, with or without USER_TOKEN=1.
+TOKEN_STATE="OFF: user_id is trusted as sent (USER_TOKEN=1 turns the check on)"
+if [ "${USER_TOKEN:-0}" = "1" ] || gcloud secrets describe askai-user-token-secret --project "$PROJECT" >/dev/null 2>&1; then
+  secret askai-user-token-secret
+  SECRETS="${SECRETS},ASKAI_USER_TOKEN_SECRET=askai-user-token-secret:latest"
+  TOKEN_STATE="required (secret: gcloud secrets versions access latest --secret askai-user-token-secret --project $PROJECT)"
+fi
 # CPU stays on between requests: a plan keeps building after the user closes the chat
-ORCH_EXTRA=(--set-secrets "ASKAI_API_KEY=askai-api-key:latest,LINK_SECRET=askai-link-secret:latest" --no-cpu-throttling)
+ORCH_EXTRA=(--set-secrets "$SECRETS" --no-cpu-throttling)
 retry 5 "deploy adk-orchestrator" gcloud run deploy adk-orchestrator "${COMMON[@]}" --no-invoker-iam-check "${ORCH_EXTRA[@]}" \
-  --set-env-vars "${COMMON_ENV},SERVICE_ROLE=orchestrator,CLASSIC_UI=${CLASSIC_UI:-off},DATA_STEWARD_URL=${DS},FORECASTER_URL=${FC},STOCK_PLANNER_URL=${SP},COST_URL=${CO}" --quiet >/dev/null
+  --set-env-vars "${COMMON_ENV},SERVICE_ROLE=orchestrator,CLASSIC_UI=${CLASSIC_UI:-off},SHARED_DATA=${SHARED_DATA:-off},DATA_STEWARD_URL=${DS},FORECASTER_URL=${FC},STOCK_PLANNER_URL=${SP},COST_URL=${CO}" --quiet >/dev/null
 ORCH=$(url adk-orchestrator)
 
 echo ">> [6/6] done"
@@ -102,4 +111,6 @@ echo "   forecaster   : $FC"
 echo "   stock-planner: $SP"
 echo "   cost         : $CO"
 echo "   AskAI agent  : $ORCH/askai   (key: gcloud secrets versions access latest --secret askai-api-key --project $PROJECT)"
+echo "   user token   : $TOKEN_STATE"
+echo "   shared data  : ${SHARED_DATA:-off}   (on = plans may use the newest data any user uploaded)"
 echo "   agents       : $([ "$PRIVATE_AGENTS" = "1" ] && echo "private (ID token from ${SA} required)" || echo "public")"

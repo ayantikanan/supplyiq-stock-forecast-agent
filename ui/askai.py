@@ -30,7 +30,11 @@ Every reply is Markdown text that works on its own, plus metadata: `kind` and, w
 `attachments` (files), `actions` (links to open), `suggestions` (quick replies), `upload`, and
 `short_text` (the text without its file list, for a UI that draws the attachments itself).
 Sessions and uploads live in the run-store (shared/session_store.py), not in memory, so they
-work across Cloud Run instances. Optional access key: ASKAI_API_KEY.
+work across Cloud Run instances.
+
+Who may see what: ASKAI_API_KEY proves the caller is AskAI, the X-User-Token header proves the user
+(shared/user_token.py). A chat is only found under its own user, and it only reads plans that the user
+built (state.plan_log, written by code when a build ends).
 """
 from __future__ import annotations
 
@@ -53,7 +57,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from engine import config as C
-from shared import convert, links, reports, templates
+from shared import convert, links, reports, templates, user_token
 from shared import run_store as S
 from shared import session_store as store
 from shared.cloud_log import get_logger
@@ -64,7 +68,8 @@ APP = "supplyiq"
 AGENT = os.environ.get("ASKAI_AGENT_NAME", "Stock Forecasting Agent")
 DESCRIPTION = ("Turns your regions' monthly demand forecasts into one checked supply plan: stock-out risks, what to reorder, "
                "freight, cost and margin, with a dashboard and downloadable files.")
-HISTORY_TURNS = 6                     # earlier messages passed to the model as context
+HISTORY_MESSAGES = 20                 # earlier messages passed to the model as context ...
+HISTORY_CHARS = 12000                 # ... newest first, up to this much text
 MAX_FILE_MB = 25
 MAX_UPLOADS = 30
 KEEP_ALIVE_S = 15                     # a comment line on a quiet stream, so proxies don't close it
@@ -101,6 +106,9 @@ QUESTIONS = [{"label": q, "message": q} for q in
 def _check_key(request: Request) -> None:
     key = os.environ.get("ASKAI_API_KEY", "").strip()
     if not key:
+        if os.environ.get("K_SERVICE"):       # Cloud Run: never open by accident
+            log.error("ASKAI_API_KEY is not set: every call is refused. Set it from Secret Manager.")
+            raise HTTPException(status_code=503, detail="The agent has no API key configured.")
         return
     auth = request.headers.get("authorization", "")
     given = auth[7:].strip() if auth.lower().startswith("bearer ") else request.headers.get("x-api-key", "")
@@ -108,7 +116,23 @@ def _check_key(request: Request) -> None:
         raise HTTPException(status_code=401, detail="Missing or wrong API key.")
 
 
-router = APIRouter(dependencies=[Depends(_check_key)])
+async def _check_user(request: Request) -> None:
+    """The user_id of the call (in the path, else in the JSON body) must be the user the token was made for."""
+    if not user_token.required() or (request.method == "GET" and "user_id" not in request.path_params):
+        return                                # about, health: no user's data
+    try:
+        user = user_token.user_of(request.headers.get(user_token.HEADER, ""))
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail=str(exc))
+    asked = request.path_params.get("user_id")
+    if asked is None:
+        body = await request.json()
+        asked = body.get("user_id") if isinstance(body, dict) else None
+    if asked != user:
+        raise HTTPException(status_code=403, detail="user_id is not the user the token was made for.")
+
+
+router = APIRouter(dependencies=[Depends(_check_key), Depends(_check_user)])
 public = APIRouter()                  # opened from a link in a browser tab: a signature instead of the key
 
 
@@ -145,9 +169,30 @@ def _ui():
 
 
 def _plans(session: dict) -> list[str]:
-    """The plans this chat may link to."""
+    """The plans this chat may read and link to: those its user built (see _own_plans)."""
     st = session["state"]
-    return list(dict.fromkeys((st.get("plans") or []) + ([st["run_id"]] if st.get("run_id") else [])))
+    built = st.get("plan_log") or {}
+    return [p for p in dict.fromkeys((st.get("plans") or []) + ([st["run_id"]] if st.get("run_id") else [])) if p in built]
+
+
+def _own_plans(session: dict) -> None:
+    """Drop plans the user did not build. `plan_log` gets an entry when a build ends, or when the user
+    takes over a plan from another of their chats; older versions could attach anyone's newest plan."""
+    st = session["state"]
+    mine = _plans(session)
+    if st.get("plans") and st["plans"] != mine:
+        st["plans"] = mine
+    if st.get("run_id") and st["run_id"] not in mine:
+        st["run_id"] = mine[-1] if mine else None
+
+
+def _latest_own_plan(user_id: str) -> tuple[str, dict] | None:
+    """The newest plan in any of this user's chats: (run id, its plan_log entry)."""
+    found = {rid: info for s in store.list_for(APP, user_id) for rid, info in ((s.get("state") or {}).get("plan_log") or {}).items()}
+    for rid in sorted(found, key=lambda r: found[r].get("built_at") or 0, reverse=True):
+        if S.has_json(rid, "forecast.json"):
+            return rid, found[rid]
+    return None
 
 
 def _need(user_id: str, session_id: str) -> dict:
@@ -155,6 +200,7 @@ def _need(user_id: str, session_id: str) -> dict:
     if s is None:
         raise HTTPException(status_code=404, detail=f"Session {session_id} not found for user {user_id}")
     s.setdefault("state", {})
+    _own_plans(s)
     return s
 
 
@@ -254,9 +300,11 @@ _SHARED: dict = {"at": 0.0, "regions": [], "master": False}
 
 
 def _shared_data() -> dict:
-    """What the shared company data holds (asked at most every 5 minutes)."""
+    """What the shared company data holds (asked at most every 5 minutes); nothing when sharing is off."""
+    from shared import bq_data
+    if not bq_data.sharing_on():
+        return {"regions": [], "master": False}
     if time.time() - _SHARED["at"] > 300:
-        from shared import bq_data
         try:
             d = bq_data.summary() if bq_data.bq_store.enabled() else {}
         except Exception:  # noqa: BLE001 - only used to word a reply
@@ -395,7 +443,7 @@ def _sources_text(sources: dict) -> str:
     pm = sources.get("master")
     out += f". Product master from {_FROM[pm]}." if pm else ". No product master, so stock and reorder checks are limited."
     old = [_region(r) for r in sources.get("outdated") or []]
-    return out + (f" Left out: {_join(old)}, because the stored data has no months from {_month(C.planning_month())} on." if old else "")
+    return out + (f" Left out: {_join(old)}, because the earlier data has no months from {_month(C.planning_month())} on." if old else "")
 
 
 # --------------------------------------------------------------------------- #
@@ -518,12 +566,20 @@ async def _ingest(session: dict, items: list[tuple[str, bytes]], inv: str, recor
 # Questions
 # --------------------------------------------------------------------------- #
 def _history(session: dict) -> str:
-    turns = []
-    for e in [e for e in session.get("events", []) if (e.get("metadata") or {}).get("kind") != "progress"][-HISTORY_TURNS:]:
+    """The chat so far, for the model. What was said about an earlier plan is marked, so its numbers
+    are not taken for the current plan's."""
+    turns, size, now = [], 0, session["state"].get("run_id")
+    for e in reversed([e for e in session.get("events", []) if (e.get("metadata") or {}).get("kind") != "progress"][-HISTORY_MESSAGES:]):
         text = " ".join(p.get("text", "") for p in (e.get("content") or {}).get("parts", []))
-        who = "User" if e.get("author") == "user" else "Assistant"
-        turns.append(f"{who}: {links.plain(text)[:1500]}")
-    return "\n".join(turns)
+        about = (e.get("metadata") or {}).get("run_id")
+        who = "User" if e.get("author") == "user" else "Assistant (about an EARLIER plan, its numbers are out of date)" \
+            if about and now and about != now else "Assistant"
+        turn = f"{who}: {links.plain(text)[:1500]}"
+        size += len(turn)
+        if turns and size > HISTORY_CHARS:
+            break
+        turns.append(turn)
+    return "\n".join(reversed(turns))
 
 
 class Live(dict):
@@ -548,13 +604,14 @@ def _activity(name: str, args: dict) -> str:
     return f"{label}: {about}" if about else label
 
 
-async def _ask_analyst(run_id: str, question: str, history: str, emit=None) -> str:
-    """The analyst's answer. With `emit`, its lookups and its text are also passed on while it works."""
+async def _ask_analyst(run_id: str, question: str, history: str, emit=None, plans: list[str] | None = None) -> str:
+    """The analyst's answer, from `run_id` only (`plans`: the chat's plans it may compare with). With `emit`, its lookups and its text are also passed on while it works."""
     from google.adk.agents.run_config import RunConfig, StreamingMode
     from google.genai import types
     U = _ui()
     sid = "askai-" + uuid.uuid4().hex[:10]
-    await U._session_service.create_session(app_name="sop_adk_chat", user_id="askai", session_id=sid)
+    await U._session_service.create_session(app_name="sop_adk_chat", user_id="askai", session_id=sid,
+                                            state={"run_id": run_id, "plans": plans or [run_id]})     # fixed by code: agents/analyst/agent.py
     prompt = (f"run_id={run_id}\n"
               f"You are the {AGENT}. Answer only questions about this supply plan (demand, supply, stock, "
               "reorders, freight, costs, margins, usage history, the uploaded data's quality, how the plan is made, what changed, "
@@ -591,7 +648,7 @@ async def _ask_analyst(run_id: str, question: str, history: str, emit=None) -> s
         await U._session_service.delete_session(app_name="sop_adk_chat", user_id="askai", session_id=sid)
     if emit and not answer:                                   # streaming gave nothing: ask for the whole answer at once
         log.warning("streamed answer was empty; asking again without streaming", extra={"run_id": run_id})
-        return await _ask_analyst(run_id, question, history)
+        return await _ask_analyst(run_id, question, history, plans=plans)
     return answer or "I couldn't produce an answer. Please try rephrasing the question."
 
 
@@ -640,14 +697,16 @@ async def _build(session: dict, stored_only: bool) -> AsyncGenerator[Reply, None
     user, sid = session["userId"], session["id"]
     change = lambda fn: asyncio.to_thread(store.update, APP, user, sid, fn)      # noqa: E731
     st = session["state"]
+    asked_stored, stored_only = stored_only, stored_only and bq_data.sharing_on()
     prior = None if stored_only else st.get("run_id")
     used = list(_uploads(session))
     regions = [u for u in used if u["role"] == "region"]
     if not regions and not prior and not stored_only:
-        yield (f"I need the regional forecast files first.\n\n{_WHAT}\n\n{_HOW_TO_UPLOAD}\n\n{_TEMPLATES}\n\nThen say **build plan**."
+        yield (("I plan only from your own files; shared company data is not switched on. " if asked_stored and not bq_data.sharing_on() else "")
+               + f"I need the regional forecast files first.\n\n{_WHAT}\n\n{_HOW_TO_UPLOAD}\n\n{_TEMPLATES}\n\nThen say **build plan**."
                + (" Or say **build plan from stored data** to use the shared company data." if _shared_data()["regions"] else "")), \
             {"kind": "needs_files", "upload": _upload_meta(),
-             "suggestions": [WHAT_TO_UPLOAD] + ([STORED] if _SHARED["regions"] else [])}
+             "suggestions": [WHAT_TO_UPLOAD] + ([STORED] if _shared_data()["regions"] else [])}
         return
 
     run_id = uuid.uuid4().hex[:12]
@@ -704,8 +763,8 @@ async def _build(session: dict, stored_only: bool) -> AsyncGenerator[Reply, None
         if not files:
             build.update(status="error")
             old = [_region(r) for r in sources.get("outdated") or []]
-            why = (f"The stored data for {_join(old)} has no months from {_month(C.planning_month())} on, so there is nothing to plan. "
-                   "Upload newer regional files." if old else "There is no shared company data to plan from yet. Upload the regional files first.")
+            why = (f"The earlier data for {_join(old)} has no months from {_month(C.planning_month())} on, so there is nothing to plan. "
+                   "Upload newer regional files." if old else "There is no data to plan from yet. Upload the regional files first.")
             yield f"{why}\n\n{_HOW_TO_UPLOAD}", \
                 {"kind": "needs_files", "upload": _upload_meta(), "suggestions": [WHAT_TO_UPLOAD]}
             return
@@ -713,6 +772,7 @@ async def _build(session: dict, stored_only: bool) -> AsyncGenerator[Reply, None
                "the plan will be here when you come back."), \
             {"kind": "step", "step": "start", "label": "Start", "state": "running", "index": 0, "total": len(_STEPS),
              "run_id": run_id, "sources": sources}
+        await asyncio.to_thread(S.write_json, run_id, "owner.json", {"user_id": user, "session_id": sid, "created_at": time.time()})
         extra = {"source": "AskAI", "bq_regions": [r for r, f in sources["regions"].items() if f == "shared_data"],
                  "pm_from_bq": sources["master"] == "shared_data", "base_run": prior or ""}
         async for ln in U.full_run_lines(run_id, files, pm, extra):
@@ -796,7 +856,6 @@ async def _build(session: dict, stored_only: bool) -> AsyncGenerator[Reply, None
 # --------------------------------------------------------------------------- #
 async def _respond(session: dict, it: intents.Intent, emit=None) -> AsyncGenerator[Reply, None]:
     """(text, metadata) replies to one message."""
-    U = _ui()
     st, user, sid = session["state"], session["userId"], session["id"]
     run_id = st.get("run_id")
     name = it.name
@@ -831,19 +890,21 @@ async def _respond(session: dict, it: intents.Intent, emit=None) -> AsyncGenerat
     elif name == "upload_help":
         yield await asyncio.to_thread(upload_help, session)
     elif name == "use_latest":
-        rid = await asyncio.to_thread(U._default_run)
-        if not rid:
-            yield "There is no stored plan yet. Add the regional files and say **build plan**. " + _HOW_TO_UPLOAD, \
+        latest = await asyncio.to_thread(_latest_own_plan, user)
+        if not latest:
+            yield "You don't have a plan yet. Add the regional files and say **build plan**. " + _HOW_TO_UPLOAD, \
                 {"kind": "needs_files", "upload": _upload_meta()}
             return
+        rid, info = latest
 
         def take(s: dict) -> None:
+            s["state"].setdefault("plan_log", {}).setdefault(rid, info)
             s["state"]["run_id"] = rid
             s["state"]["plans"] = [p for p in s["state"].get("plans") or [] if p != rid] + [rid]
 
         await asyncio.to_thread(store.update, APP, user, sid, take)
         names = await asyncio.to_thread(_available, rid)
-        yield ("Using the latest stored plan.\n\n" + await asyncio.to_thread(plan_brief, rid)
+        yield ("Using your latest plan.\n\n" + await asyncio.to_thread(plan_brief, rid)
                + f"\n\n**[Open the dashboard]({links.dashboard(rid)})**\n\n**Files:**\n" + _file_lines(rid, names)), \
             _plan_meta("summary", rid, names, suggestions=QUESTIONS)
     elif name == "plans" and _plans(session):
@@ -882,7 +943,7 @@ async def _respond(session: dict, it: intents.Intent, emit=None) -> AsyncGenerat
         yield (await asyncio.to_thread(_narrative, run_id) + f"\n\nAs a document: [plan_summary.pdf]({links.file(run_id, 'plan_summary.pdf')})"), \
             _plan_meta("answer", run_id, ["plan_summary.pdf"], suggestions=[OPEN_DASHBOARD, GET_FILES])
     else:
-        yield await _ask_analyst(run_id, it.text, _history(session), emit), \
+        yield await _ask_analyst(run_id, it.text, _history(session), emit, plans=_plans(session)), \
             {"kind": "answer", "run_id": run_id, "suggestions": [OPEN_DASHBOARD, GET_FILES]}
 
 
@@ -930,6 +991,7 @@ async def _turn(body: SessionQuery, session: dict, it: intents.Intent, base: str
         mine = store.event("user", said + (("\n" if said else "") + "📎 " + ", ".join(names) if names else ""), inv)
 
         def begin(s: dict) -> None:
+            _own_plans(s)
             store.add_events(s, mine)
             s["state"]["pending"] = None                      # "yes" only answers the reply just before it
 
@@ -1039,7 +1101,7 @@ async def get_session(user_id: str, session_id: str, request: Request):
 
 @router.delete("/delete_session/{user_id}/{session_id}", response_model=SessionResponse, summary="Delete a chat")
 async def delete_session(user_id: str, session_id: str):
-    """Also deletes the files uploaded to the chat. Plans already built stay in the plan history."""
+    """Also deletes the files uploaded to the chat. Its plans can no longer be opened from any chat."""
     if not await asyncio.to_thread(store.delete, APP, user_id, session_id):
         raise HTTPException(status_code=404, detail=f"Session {session_id} not found for user {user_id}")
     return SessionResponse(success=True, message=f"Session {session_id} deleted successfully for user {user_id}",
@@ -1229,10 +1291,12 @@ def spec() -> dict:
     out = get_openapi(title=f"{AGENT} API", version="2.0.0", routes=app.routes,
                       description="See docs/ASKAI_INTEGRATION.md for the guide, every reply kind and examples.")
     out["components"]["securitySchemes"] = {"bearer": {"type": "http", "scheme": "bearer"},
-                                            "apiKey": {"type": "apiKey", "in": "header", "name": "X-API-Key"}}
+                                            "apiKey": {"type": "apiKey", "in": "header", "name": "X-API-Key"},
+                                            "userToken": {"type": "apiKey", "in": "header", "name": user_token.HEADER}}
     for path, ops in out["paths"].items():
         for op in ops.values():
-            op["security"] = [] if "Links opened in the browser" in op.get("tags", []) else [{"bearer": []}, {"apiKey": []}]
+            op["security"] = [] if "Links opened in the browser" in op.get("tags", []) else \
+                [{"bearer": [], "userToken": []}, {"apiKey": [], "userToken": []}]
     return out
 
 

@@ -48,7 +48,7 @@ _WITH_TOKEN = {"/", "/api/dashboard", "/api/whatif"}        # what one plan's da
 
 class ClassicGate:
     """With CLASSIC_UI=off, refuse everything but the routes above; the dashboard's own calls need
-    the signed token of the plan they name (?run_id= or ?run=, and ?t=)."""
+    the signed token of the plan they name (?run_id=, or ?run= for the page itself, and ?t=)."""
     def __init__(self, app):
         self.app = app
 
@@ -58,7 +58,9 @@ class ClassicGate:
             home = path == "/" and not scope.get("query_string") and os.environ.get("HOME_PAGE", "").lower() == "askai-demo"
             if not (home or path in _OPEN_EXACT or path.startswith(_OPEN)):
                 q = Request(scope).query_params
-                if path not in _WITH_TOKEN or not links.verify("plan", q.get("run_id") or q.get("run") or "", q.get("t")):
+                # each route's own parameter, and only that one: the plan checked must be the plan read
+                named = q.get("run" if path == "/" else "run_id") or ""
+                if path not in _WITH_TOKEN or not links.verify("plan", named, q.get("t")):
                     from ui.askai import expired
                     refuse = expired() if path == "/" and q.get("t") else JSONResponse({"detail": "Not found"}, status_code=404)
                     await refuse(scope, receive, send)
@@ -94,7 +96,10 @@ LAST_RUN_ID: str | None = None      # this instance's newest run (a hint only)
 
 def _default_run() -> str | None:
     """Run to use when a request names none: this instance's last run, else the
-    newest run in BigQuery — Cloud Run may serve the request from another instance."""
+    newest run in BigQuery — Cloud Run may serve the request from another instance.
+    It can be anyone's run, so with CLASSIC_UI=off there is no default."""
+    if not classic_ui():
+        return None
     return LAST_RUN_ID or bq_store.latest_run()
 
 

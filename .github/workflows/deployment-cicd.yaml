@@ -1,21 +1,9 @@
 name: SOP ADK Fleet — Cloud Run
 
+# By hand only. It deploys the stand-alone demo (adk-sop): a PUBLIC web app without sign-in, so it must not
+# appear by itself on a push. Production is deployed with deploy/deploy_multi.sh.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "deploy/**"
-      - ".dockerignore"
-      - "requirements.txt"
-      - "agents/**"
-      - "engine/**"
-      - "mcp_server/**"
-      - "shared/**"
-      - "ui/**"
-      - "serve.py"
-      - ".github/workflows/deployment-cicd.yaml"
 
 permissions:
   contents: read
