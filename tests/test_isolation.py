@@ -178,6 +178,17 @@ def test_history_is_complete_and_in_order(client):
     assert [r["id"] for r in rows] == [b, a] and rows[0]["title"] == "What should I upload?"
 
 
+def test_an_upload_comes_before_its_reply_in_time_too(client, monkeypatch):
+    """A UI may sort a chat by time. A clock that ticks on every look: a laptop's own is too coarse to tell."""
+    from itertools import count
+    from shared import session_store as store
+    sid, ticks = _session(client), count(time.time())
+    monkeypatch.setattr(store, "time", SimpleNamespace(time=lambda: next(ticks), sleep=time.sleep))
+    _upload(client, sid, [DEMO_INPUTS[0]])
+    a, b = _get(client, sid)["events"]
+    assert (a["author"], b["metadata"]["kind"]) == ("user", "upload") and a["timestamp"] < b["timestamp"]
+
+
 def test_model_gets_the_recent_chat_and_old_plans_are_marked():
     from ui import askai
     ev = lambda who, text, **m: {"id": text, "author": who, "content": {"parts": [{"text": text}]}, "metadata": m}      # noqa: E731
