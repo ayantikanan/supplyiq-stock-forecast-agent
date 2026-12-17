@@ -8,7 +8,8 @@ It uses the same session API as the other AskAI agents, plus file upload. Nothin
 
 | | |
 |---|---|
-| **Base URL (production)** | `https://stock-agent-hmgzme2hma-uc.a.run.app/askai` (goes in AskAI's `agents.properties`). **The version described here must be deployed first; ask us before you start.** |
+| **Base URL (POC)** | `https://stock-agent-hmgzme2hma-uc.a.run.app/askai` (goes in AskAI's `agents.properties`). This is a proof of concept: use test data only. |
+| **Base URL (production)** | Not set up yet. Production will have its own URL, API key, token secret and data, so keep all of these in settings, not in code. POC chats and plans don't move over. |
 | **Base URL (local)** | `http://localhost:8080/askai` |
 | **Agent name** | Stock Forecasting Agent |
 | **Auth** | `Authorization: Bearer <key>` or `X-API-Key: <key>` on every call. We send you the key separately. Plus `X-User-Token: <jwt>` (section 1) |
@@ -33,7 +34,8 @@ user and always write it the same way: `John@x.com` and `john@x.com` are two use
 | `exp` | a few minutes from now, at most one hour |
 
 Sign it with HS256 (HS384 and HS512 also work) and the secret we send you. Use the secret's text as the key, as it is: don't
-hex-decode it. The secret is for this agent only; don't use it for another agent. We switch the check on once you send the token.
+hex-decode it. The secret is for this agent only; don't use it for another agent. On the POC the check is already on: a call
+without a valid token gets 401.
 
 **Keep agents apart.** For every chat, store the user, the agent and the `session_id`.
 
@@ -43,7 +45,7 @@ hex-decode it. The secret is for this agent only; don't use it for another agent
 
 **Session history is kept by the agent, so you don't need to store messages.**
 
-- To show a chat, call `get_session` each time it is opened. It has every message, with fresh links.
+- To show a chat, call `get_session` each time it is opened. It has every message, with fresh links. Show `events` in the order given.
 - Continue a chat by sending its `session_id`. The agent itself remembers the earlier messages and the plan; don't repeat them in `message`.
 - Create a session when the user starts a new chat, not on every page load. Hide chats with an empty `title`: nothing was said in them.
 - A user's chats are found only under that `user_id`. For anyone else they answer 404.
@@ -69,7 +71,7 @@ whole flow: the agent's text always contains the dashboard link, the download li
 ## 2. Quick start
 
 ```bash
-# once the token check is on, also send:  -H "X-User-Token: $USER_TOKEN"
+# on the POC, add to every call:  -H "X-User-Token: $USER_TOKEN"
 B=http://localhost:8080/askai;  U=john.smith@example.com;  K="X-API-Key: $ASKAI_API_KEY"
 
 # 1. start a chat
@@ -92,7 +94,7 @@ Test files are in `data/demo_uploads/A_all_regions_mixed_formats`. All 7 togethe
 
 **Planning month.** A plan starts in the current calendar month (UTC); earlier months are history. So without that setting the
 same files give different totals each month (December 2026: 148,428 units), and after April 2027 they are refused because
-every month in them is past. In production, check that totals are shown, not these exact figures.
+every month in them is past. On the POC, which plans from the current month, check that totals are shown, not these exact figures.
 
 ## 3. Endpoints
 

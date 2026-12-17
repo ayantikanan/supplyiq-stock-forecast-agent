@@ -554,10 +554,11 @@ async def _read(files: list[UploadFile]) -> list[tuple[str, bytes]]:
 
 async def _ingest(session: dict, items: list[tuple[str, bytes]], inv: str, record_user: bool = True) -> tuple[dict, list[dict], dict]:
     """Add files to the chat and save the exchange. Returns (session, files added, the reply)."""
+    # made first, so its time is before the reply's
+    mine = [store.event("user", "📎 " + ", ".join(store.safe_name(n) for n, _ in items), inv)] if record_user else []
     saved, added, problems, replaced = await asyncio.to_thread(add_files, session, items)
     text, meta = await asyncio.to_thread(_upload_reply, saved, added, problems, replaced)
     ev = store.event(AGENT, text, inv, meta)
-    mine = [store.event("user", "📎 " + ", ".join(store.safe_name(n) for n, _ in items), inv)] if record_user else []
     saved = await asyncio.to_thread(store.update, APP, session["userId"], session["id"], lambda s: store.add_events(s, *mine, ev)) or saved
     return saved, added, ev
 
