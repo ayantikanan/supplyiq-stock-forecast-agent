@@ -8,7 +8,7 @@ It uses the same session API as the other AskAI agents, plus file upload. Nothin
 
 | | |
 |---|---|
-| **Base URL (production)** | `https://adk-orchestrator-hmgzme2hma-uc.a.run.app/askai` (goes in AskAI's `agents.properties`). **The version described here must be deployed first; ask us before you start.** |
+| **Base URL (production)** | `https://stock-agent-hmgzme2hma-uc.a.run.app/askai` (goes in AskAI's `agents.properties`). **The version described here must be deployed first; ask us before you start.** |
 | **Base URL (local)** | `http://localhost:8080/askai` |
 | **Agent name** | Stock Forecasting Agent |
 | **Auth** | `Authorization: Bearer <key>` or `X-API-Key: <key>` on every call. We send you the key separately. Plus `X-User-Token: <jwt>` (section 1) |

@@ -3,7 +3,7 @@ Same contract as the other AskAI agents (Infra-Neo's api/app.py), plus file uplo
 The guide for the UI team is docs/ASKAI_INTEGRATION.md.
 
 Mounted on the SupplyIQ service under /askai, so the agent's base URL in AskAI's
-agents.properties is   https://<adk-orchestrator URL>/askai
+agents.properties is   https://<stock-agent URL>/askai
 
     POST   /create_session                          {user_id}                        -> a new session + a welcome reply
     GET    /list_sessions/{user_id}                                                  -> the user's chats (with titles)

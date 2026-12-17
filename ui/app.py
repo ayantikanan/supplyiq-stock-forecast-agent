@@ -41,6 +41,11 @@ def classic_ui() -> bool:
     return os.environ.get("CLASSIC_UI", "on").lower() not in ("off", "0", "false")
 
 
+def demo_home() -> bool:
+    """The test chat as the home page: only where the test chat itself is switched on."""
+    return os.environ.get("HOME_PAGE", "").lower() == "askai-demo" and os.environ.get("ASKAI_DEMO", "off").lower() in ("on", "1", "true")
+
+
 _OPEN = ("/askai/", "/dashboard/", "/static/", "/.well-known/")
 _OPEN_EXACT = {"/askai", "/askai-demo", "/healthz", "/favicon.ico"}
 _WITH_TOKEN = {"/", "/api/dashboard", "/api/whatif"}        # what one plan's dashboard page uses
@@ -55,7 +60,7 @@ class ClassicGate:
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and not classic_ui():
             path = scope["path"]
-            home = path == "/" and not scope.get("query_string") and os.environ.get("HOME_PAGE", "").lower() == "askai-demo"
+            home = path == "/" and not scope.get("query_string") and demo_home()
             if not (home or path in _OPEN_EXACT or path.startswith(_OPEN)):
                 q = Request(scope).query_params
                 # each route's own parameter, and only that one: the plan checked must be the plan read
@@ -105,10 +110,10 @@ def _default_run() -> str | None:
 
 @app.get("/")
 def index(request: Request):
-    # HOME_PAGE=askai-demo: the service's bare URL opens the AskAI-style chat (with the API key,
-    # so anyone with the URL can use it). A plan's dashboard links (/?run=...) and /?classic=1
+    # HOME_PAGE=askai-demo (public demos only, with ASKAI_DEMO=on): the service's bare URL opens the AskAI-style
+    # chat WITH THE API KEY, so anyone with the URL can use it. A plan's dashboard links (/?run=...) and /?classic=1
     # still open the web app.
-    if os.environ.get("HOME_PAGE", "").lower() == "askai-demo" and not request.query_params:
+    if demo_home() and not request.query_params:
         from fastapi.responses import RedirectResponse
         from urllib.parse import quote
         key = os.environ.get("ASKAI_API_KEY", "").strip()
