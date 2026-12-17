@@ -107,7 +107,7 @@ computed by `engine/`, so results are exact and repeatable.
 | `adk-forecaster` | `forecaster` | `agents/remote_a2a/forecaster/main.py` |
 | `adk-stock-planner` | `stock-planner` | `agents/remote_a2a/stock_planner/main.py` |
 | `adk-cost` | `cost` | `agents/remote_a2a/cost/main.py` |
-| `adk-mcp-tools` | `mcp` | `mcp_server/server.py` (`/mcp`); optional, the agents don't use it |
+| `adk-mcp-tools` | `mcp` | `mcp_server/server.py` (`/mcp`); optional, the agents don't use it; private (Google ID token) |
 
 ## Run
 
@@ -148,7 +148,9 @@ Ports taken? Set `A2A_BASE_PORT=8201` and/or `PORT=8090`. Answers to questions n
 | `PUBLIC_URL` | an agent's own URL, advertised in its A2A agent card |
 | `DATA_STEWARD_URL` … `COST_URL` | where the orchestrator finds each agent |
 | `ADK_MODEL` | Gemini model (default `gemini-2.5-flash`) |
-| `ASKAI_API_KEY` | key AskAI must send (unset = open) |
+| `ASKAI_API_KEY` | key AskAI must send (unset = open on a laptop, every call refused on Cloud Run) |
+| `ASKAI_USER_TOKEN_SECRET`, `ASKAI_USER_TOKEN_AUDIENCE` | when the secret is set, every call needs a signed `X-User-Token` (`shared/user_token.py`); audience default `stock-forecasting-agent` |
+| `SHARED_DATA` | `on` lets plans use the newest data any user uploaded; default `off` (only the user's own files and the chat's earlier plan) |
 | `LINK_SECRET`, `LINK_TTL_DAYS` | signs dashboard, file and upload links; days they work (default 7) |
 | `PLANNING_MONTH` | first month of new plans, e.g. `2026-11`. Unset = the current month. Set it for demos only, and on every service |
 | `CLASSIC_UI` | `off` hides the original web app and its endpoints (production); default `on` |

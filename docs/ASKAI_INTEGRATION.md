@@ -11,15 +11,44 @@ It uses the same session API as the other AskAI agents, plus file upload. Nothin
 | **Base URL (production)** | `https://adk-orchestrator-hmgzme2hma-uc.a.run.app/askai` (goes in AskAI's `agents.properties`). **The version described here must be deployed first; ask us before you start.** |
 | **Base URL (local)** | `http://localhost:8080/askai` |
 | **Agent name** | Stock Forecasting Agent |
-| **Auth** | `Authorization: Bearer <key>` or `X-API-Key: <key>` on every call. We send you the key separately. |
+| **Auth** | `Authorization: Bearer <key>` or `X-API-Key: <key>` on every call. We send you the key separately. Plus `X-User-Token: <jwt>` (section 1) |
 | **Machine-readable** | `docs/askai_openapi.json` (OpenAPI 3), `docs/askai_postman_collection.json` (Postman) |
 | **Working sample** | `ui/static/askai_demo/demo.js`: a small chat client that uses only these endpoints |
 
-**Call the API from the AskAI backend, not from the browser.** The key must not reach the browser, and the agent trusts
-the `user_id` it is given, so the backend must set it from the signed-in user. If you have to call from the browser,
-tell us the page's origin so we can allow it.
+**Call the API from the AskAI backend, not from the browser.** The key and the token secret must not reach the browser.
 
 ## 1. What to build
+
+### Users, agents and chats (required)
+
+**Say who the user is.** Set `user_id` from the signed-in user, never from something the browser sends. Use one permanent id per
+user and always write it the same way: `John@x.com` and `john@x.com` are two users with two separate histories.
+
+**Prove it with a token.** Send a fresh JWT in `X-User-Token` on every call except `/` and `/health`:
+
+| Claim | Value |
+|---|---|
+| `sub` | exactly the `user_id` of the call |
+| `aud` | `stock-forecasting-agent` |
+| `exp` | a few minutes from now, at most one hour |
+
+Sign it with HS256 (HS384 and HS512 also work) and the secret we send you. Use the secret's text as the key, as it is: don't
+hex-decode it. The secret is for this agent only; don't use it for another agent. We switch the check on once you send the token.
+
+**Keep agents apart.** For every chat, store the user, the agent and the `session_id`.
+
+1. Send a chat's messages and files only to the agent the chat belongs to. A `session_id` means nothing to another agent.
+2. When the user switches agent, open a chat of that agent: an earlier one, or a new `create_session`. Don't carry over messages or files.
+3. Build "My chats" by asking each agent for its own list (`list_sessions`), and show the agent's name next to each chat.
+
+**Session history is kept by the agent, so you don't need to store messages.**
+
+- To show a chat, call `get_session` each time it is opened. It has every message, with fresh links.
+- Continue a chat by sending its `session_id`. The agent itself remembers the earlier messages and the plan; don't repeat them in `message`.
+- Create a session when the user starts a new chat, not on every page load. Hide chats with an empty `title`: nothing was said in them.
+- A user's chats are found only under that `user_id`. For anyone else they answer 404.
+
+### Showing replies
 
 **Minimum (no UI change).** Show `content.text` as Markdown with clickable links that open in a new tab. This alone gives the
 whole flow: the agent's text always contains the dashboard link, the download links and an upload link.
@@ -40,6 +69,7 @@ whole flow: the agent's text always contains the dashboard link, the download li
 ## 2. Quick start
 
 ```bash
+# once the token check is on, also send:  -H "X-User-Token: $USER_TOKEN"
 B=http://localhost:8080/askai;  U=john.smith@example.com;  K="X-API-Key: $ASKAI_API_KEY"
 
 # 1. start a chat
@@ -71,7 +101,7 @@ every month in them is past. In production, check that totals are shown, not the
 | POST | `/create_session` | start a chat |
 | GET | `/list_sessions/{user_id}` | the user's chats ("My chats") |
 | GET | `/get_session/{user_id}/{session_id}` | open a chat, or check a running build |
-| DELETE | `/delete_session/{user_id}/{session_id}` | delete a chat and its uploads |
+| DELETE | `/delete_session/{user_id}/{session_id}` | delete a chat and its uploads. Its plans can't be opened from a chat any more |
 | POST | `/query/stream` | **send a message, stream the replies (use this one)** |
 | POST | `/query` | send a message, get all replies at once |
 | POST | `/upload/{user_id}/{session_id}` | add files |
@@ -205,7 +235,7 @@ Responses also hold internal fields: `plan_log`, `built_at`, `finished_at`, `hea
                     "format": "pdf", "mime_type": "application/pdf", "url": "https://…/askai/files/68c7d7337608/plan_summary.pdf?t=…",
                     "expires_at": "2026-12-22T16:30:39+00:00"}],
    "suggestions": [{"label": "Which products may run out?", "message": "Which products may run out?"}],
-   "sources": {"regions": {"APAC": "upload", "Europe": "previous_plan", "MEA": "shared_data"}, "master": "upload"}}}
+   "sources": {"regions": {"APAC": "upload", "Europe": "previous_plan", "MEA": "previous_plan"}, "master": "upload"}}}
 ```
 
 `text` is Markdown: bold, bullet and numbered lists, links, inline code and tables. Every field in `metadata` except `kind` is optional.
@@ -320,7 +350,7 @@ browser tab gets the focus back.
 | "Hi" | what the agent does and what to upload |
 | "What should I upload?", "give me the template" | the columns, formats and two Excel templates |
 | "build plan", or "yes" after adding files | the plan |
-| "build plan from stored data" | a plan from the shared company data |
+| "use my latest plan" | in a new chat: continue with the newest plan from the user's other chats |
 | "open the dashboard" | the dashboard link |
 | "give me the summary in Excel", "pdf please", "csv" | that file |
 | "What is the summary document?" | what it contains, with the link |
@@ -328,8 +358,9 @@ browser tab gets the focus back.
 | "show my plans" | every plan in this chat |
 | "remove Europe plan.csv", "clear the uploads" | files removed |
 
-**Regions that aren't uploaded** come from the chat's earlier plan, then from the shared company data. The reply says which. So a
-user can change one region by uploading one file and saying "build plan".
+**Regions that aren't uploaded** come from the chat's earlier plan. The reply says so. A user can change one region by uploading
+one file and saying "build plan". A plan never uses another user's data. (The code also has a "shared company data" option, which
+is switched off; if it is ever switched on, `sources` can say `shared_data`.)
 
 **Regions with only past months** are left out. The reply says so, and `metadata.sources.outdated[]` lists them (present only then).
 
@@ -343,8 +374,10 @@ Errors outside a stream are HTTP status codes with `{"detail": "…"}`.
 | Code | Meaning | What to do |
 |---|---|---|
 | 400 | bad `user_id` | fix the call |
-| 401 | missing or wrong key | check the key |
-| 403 | (links only) the link expired or was changed | a page tells the user to ask for a new link |
+| 401 | missing or wrong key or user token; `detail` says which | check the key; make a new token |
+| 403 | `user_id` is not the token's `sub` | fix the call |
+| 403 | (links) the link expired or was changed | a page tells the user to ask for a new link |
+| 503 | `detail` says no API key is configured | tell us |
 | 404 | unknown chat, file or upload | start a new chat |
 | 422 | neither message nor files, or a wrong body | fix the call |
 | 429 | too many requests | wait `Retry-After` seconds |
@@ -365,3 +398,6 @@ Limits per user and minute: 20 messages, 6 builds, 30 upload calls. Dashboard, f
 7. Open another chat and come back: links, buttons and the step list are still there.
 8. Attach only `1 LATAM tender update.csv` (folder `B_what_if_scenarios`) and say "build plan". Leave the chat while it builds and come back: the plan
    has all 6 regions, and the reply says the other five came from the earlier plan.
+9. Ask "And how many units is that in December?" after step 6: the agent knows which region is meant.
+10. Sign in as a second user: "My chats" is empty, "use my latest plan" says there is none, and the first user's `session_id` gives 404.
+11. Switch to another agent and back: each agent shows only its own chats and files.

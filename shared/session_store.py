@@ -25,10 +25,14 @@ import re
 import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 from pathlib import Path
 
 from shared import run_store as S
+from shared.cloud_log import get_logger
+
+log = get_logger("supplyiq.sessions")
 
 _ROOT = "_sessions"
 _LOCK = threading.RLock()          # local folder: one process, so a lock is enough (reads too: no half-written file)
@@ -204,6 +208,15 @@ def clear_files(app: str, user_id: str, session_id: str) -> None:
         pass
 
 
+def _load(name: str, read: Callable[[], str]) -> dict | None:
+    """One stored chat, or None: a chat deleted meanwhile, or a damaged one, must not hide the others."""
+    try:
+        return json.loads(read())
+    except Exception as exc:  # noqa: BLE001
+        log.warning("chat %s left out of the list: %s", name, exc)
+        return None
+
+
 def list_for(app: str, user_id: str) -> list[dict]:
     """The user's sessions without their events (as ADK's list_sessions returns them), newest first."""
     if not valid_id(user_id):
@@ -212,13 +225,15 @@ def list_for(app: str, user_id: str) -> list[dict]:
     if S._IS_GCS:
         _, prefix = S._gcs_split()
         key = "/".join(p for p in [prefix, _ROOT, app, user_id] if p) + "/"
-        for blob in S._bucket().list_blobs(prefix=key):
-            rest = blob.name[len(key):]
-            if rest.endswith(".json") and "/" not in rest:      # not an uploaded file in <session>_files/
-                out.append(json.loads(blob.download_as_text()))
+        blobs = [b for b in S._bucket().list_blobs(prefix=key)
+                 if b.name.endswith(".json") and "/" not in b.name[len(key):]]      # not an uploaded file in <session>_files/
+        if blobs:
+            with ThreadPoolExecutor(max_workers=min(16, len(blobs))) as pool:
+                out = [s for s in pool.map(lambda b: _load(b.name, b.download_as_text), blobs) if s]
     else:
         with _LOCK:
-            out = [json.loads(p.read_text(encoding="utf-8")) for p in _local(app, user_id).glob("*.json")]
+            out = [s for p in _local(app, user_id).glob("*.json")
+                   if (s := _load(p.name, lambda p=p: p.read_text(encoding="utf-8")))]
     for s in out:
         s["events"] = []
     return sorted(out, key=lambda s: s.get("lastUpdateTime") or 0, reverse=True)

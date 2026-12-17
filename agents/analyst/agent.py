@@ -24,8 +24,28 @@ class AnalystModel(Gemini):
             yield r
 
 
+def only_this_plan(tool, args, tool_context):
+    """When the chat fixed the plan (session state `run_id` and `plans`), every lookup reads that plan,
+    whatever id the model or the user wrote; a comparison only uses another plan of the same chat."""
+    run_id = tool_context.state.get("run_id")
+    if not run_id:
+        return None                                # the classic web app: the prompt names the run
+    args["run_id"] = run_id
+    if tool.name == "compare_plans":
+        from shared import run_store as S
+        mine = tool_context.state.get("plans") or []
+        base = args.get("previous_run_id")
+        if base not in mine or base == run_id:
+            base = S.read_json(run_id, "changes.json").get("base")
+        if base not in mine:
+            return {"result": "This is the first plan: there is no earlier plan to compare with."}
+        args["previous_run_id"] = base
+    return None
+
+
 root_agent = LlmAgent(
     name="analyst",
+    before_tool_callback=only_this_plan,
     model=AnalystModel(model=MODEL),
     description="Supply-chain analyst that answers questions about the consolidated plan.",
     instruction=(

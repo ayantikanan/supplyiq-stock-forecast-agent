@@ -23,7 +23,7 @@ POSTMAN = ROOT / "docs" / "askai_postman_collection.json"
 def _req(name: str, method: str, path: str, body: dict | None = None, form: list | None = None, save: list[str] | None = None,
          note: str = "", auth: bool = True) -> dict:
     r: dict = {"method": method, "url": "{{base_url}}" + path, "description": note,
-               "header": [{"key": "X-API-Key", "value": "{{api_key}}"}] if auth else []}
+               "header": [{"key": "X-API-Key", "value": "{{api_key}}"}, {"key": "X-User-Token", "value": "{{user_token}}"}] if auth else []}
     if body is not None:
         r["header"].append({"key": "Content-Type", "value": "application/json"})
         r["body"] = {"mode": "raw", "raw": json.dumps(body, indent=2)}
@@ -41,8 +41,8 @@ def postman() -> dict:
     say = lambda name, msg, note="": _req(name, "POST", "/query", {**ids, "message": msg}, note=note)      # noqa: E731
     return {
         "info": {"name": "Stock Forecasting Agent (AskAI)", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-                 "description": "Set base_url, api_key and user_id, then run from top to bottom. See docs/ASKAI_INTEGRATION.md."},
-        "variable": [{"key": "base_url", "value": "http://localhost:8080/askai"}, {"key": "api_key", "value": ""},
+                 "description": "Set base_url, api_key and user_id (and user_token when the service checks it), then run from top to bottom. See docs/ASKAI_INTEGRATION.md."},
+        "variable": [{"key": "base_url", "value": "http://localhost:8080/askai"}, {"key": "api_key", "value": ""}, {"key": "user_token", "value": ""},
                      {"key": "user_id", "value": "john.smith@example.com"}, {"key": "session_id", "value": ""}],
         "item": [
             _req("1. Health", "GET", "/health"),

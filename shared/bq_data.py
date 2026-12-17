@@ -13,6 +13,7 @@ the newest one uploaded.
 from __future__ import annotations
 
 import io
+import os
 
 import pandas as pd
 
@@ -135,8 +136,14 @@ def with_current_data(files: list[tuple[str, bytes]], pm_bytes: bytes | None):
 
 # --------------------------------------------------------------------------- #
 # The chat agent's inputs: the files of this message, then this chat's earlier plan, then the
-# shared company data
+# shared company data (only with SHARED_DATA=on)
 # --------------------------------------------------------------------------- #
+def sharing_on() -> bool:
+    """SHARED_DATA=on lets a chat's plan use the newest data ANY user uploaded. Off by default: a plan
+    then uses only the user's own files and the earlier plan in that chat."""
+    return os.environ.get("SHARED_DATA", "off").lower() in ("on", "1", "true")
+
+
 def plan_regions(run_id: str) -> dict[str, pd.DataFrame]:
     """A finished plan's cleaned rows, per region (what the Data Steward kept of its inputs)."""
     from shared import run_store as S
@@ -178,7 +185,7 @@ def fill_gaps(files: list[tuple[str, bytes]], have: set[str], pm: bytes | None, 
         path = None if pm else S.local_master_path(prior_run)
         if path is not None:
             pm, pm_from = path.read_bytes(), "previous_plan"
-    shared, shared_pm = current_inputs()
+    shared, shared_pm = current_inputs() if sharing_on() else ([], None)
     for name, data in shared:
         region = name[len("region_"):-len(".xlsx")]
         if region in regions:
