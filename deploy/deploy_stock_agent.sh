@@ -74,8 +74,15 @@ retry 3 "bucket IAM -> SA" gcloud storage buckets add-iam-policy-binding "gs://$
   --member "serviceAccount:${SA}" --role roles/storage.objectAdmin >/dev/null || exit 1
 bq --project_id="$PROJECT" --location="$REGION" show --dataset "${BQ_DATASET/./:}" >/dev/null 2>&1 || \
   bq --project_id="$PROJECT" --location="$REGION" mk --dataset --description "Stock Forecast Agent run history" "${BQ_DATASET/./:}" >/dev/null
-retry 3 "BigQuery dataset -> SA" bq add-iam-policy-binding --member="serviceAccount:${SA}" \
-  --role="roles/bigquery.dataEditor" "${BQ_DATASET/./:}" >/dev/null || exit 1
+# Dataset access through the dataset's access list (WRITER = BigQuery Data Editor): "bq add-iam-policy-binding"
+# on a dataset needs allowlisting, which this project doesn't have.
+grant_dataset(){ local f; f="$(mktemp)"
+  bq --project_id="$PROJECT" show --format=prettyjson "${BQ_DATASET/./:}" > "$f" || { rm -f "$f"; return 1; }
+  if python -c "import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if any(a.get('userByEmail','').lower()==sys.argv[2].lower() and a.get('role')=='WRITER' for a in d.get('access',[])) else 1)" "$f" "$SA"; then
+    rm -f "$f"; return 0; fi
+  python -c "import json,sys; d=json.load(open(sys.argv[1])); d.setdefault('access',[]).append({'role':'WRITER','userByEmail':sys.argv[2]}); json.dump({'access':d['access']},open(sys.argv[1],'w'))" "$f" "$SA" \
+    && bq --project_id="$PROJECT" update --source "$f" "${BQ_DATASET/./:}" >/dev/null; local rc=$?; rm -f "$f"; return $rc; }
+retry 3 "BigQuery dataset -> SA" grant_dataset || exit 1
 
 echo ">> [1/5] build ${IMAGE} (about 3 minutes)"
 SRC="$(bash deploy/make_source.sh)"
