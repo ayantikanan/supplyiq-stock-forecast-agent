@@ -223,6 +223,11 @@ USER_TOKEN=1 bash deploy/deploy_stock_agent.sh    # production: the AskAI API on
 DEMO=1 bash deploy/deploy_stock_agent.sh          # separate public demo (stock-agent-demo): demo files only
 ```
 
+The API key, the link secret and the user token secret are kept as they are on every redeploy. Add
+`USE_SECRET_MANAGER=1` once to move them into Secret Manager (`stock-agent-askai-api-key`, `stock-agent-link-secret`,
+`stock-agent-user-token-secret`) with the same values; later deploys keep using it. Doing so needs Secret Manager Admin
+on the project.
+
 ### CI/CD with Cloud Build
 Deploy everything from Cloud Build (instead of GitHub Actions):
 ```bash

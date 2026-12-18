@@ -14,6 +14,9 @@
 #                                                      later deploys keep it on
 #   DEMO=1 bash deploy/deploy_stock_agent.sh           a separate PUBLIC demo (stock-agent-demo) with the web app and
 #                                                      the test chat, no sign-in: demo files only
+#   USE_SECRET_MANAGER=1 ...                           keep the API key and secrets in Secret Manager, not as plain
+#                                                      env vars: the values running now move over unchanged, and
+#                                                      later deploys keep using Secret Manager
 #   NEW_KEY=1 ...                                      replace the API key
 # (Git Bash on Windows, or any bash.) Needs rights to create a service account and grant project roles
 # the first time; or have an administrator do that part and pass SA=<account>.
@@ -100,8 +103,8 @@ agent "${NAME}-cost"          "${COMMON_ENV},SERVICE_ROLE=cost,PUBLIC_URL=${CO}"
 
 echo ">> [4/5] ${NAME}: the AskAI agent API and dashboard links, wired to its agents"
 # ASKAI_API_KEY: the key AskAI sends. LINK_SECRET: signs dashboard and file links. ASKAI_USER_TOKEN_SECRET: signs
-# user tokens (USER_TOKEN=1). Kept the same across redeploys, as plain env vars; USE_SECRET_MANAGER=1 keeps them in
-# Secret Manager instead (needs secretmanager.secrets.create on the project).
+# user tokens (USER_TOKEN=1). Kept the same across redeploys. Plain env vars by default; USE_SECRET_MANAGER=1 keeps them
+# in Secret Manager instead (the deployer needs Secret Manager Admin on the project, or the secrets made beforehand).
 [ "$OLD_KEY" = "secret" ] && USE_SECRET_MANAGER=1
 USER_TOKEN="${USER_TOKEN:-0}"; [ -n "$OLD_TOKEN" ] && USER_TOKEN=1
 NEW_KEY="${NEW_KEY:-0}"
@@ -109,22 +112,36 @@ if [ "$DEMO" != "1" ] && [ "$OLD_HOME" = "askai-demo" ]; then
   NEW_KEY=1; echo "   the service's home page gave out the API key until now: making a new one"
 fi
 random(){ python -c "import secrets; print(secrets.token_hex(32), end='')"; }
+plain(){ [ "$1" = "secret" ] || printf '%s' "$1"; }          # a value running now as a plain env var, else ""
+[ "$NEW_KEY" = "1" ] && OLD_KEY=""
+KEY="${ASKAI_API_KEY:-$(plain "$OLD_KEY")}"; LINK="${LINK_SECRET:-$(plain "$OLD_LINK")}"
+TOKEN="${ASKAI_USER_TOKEN_SECRET:-$(plain "$OLD_TOKEN")}"
 if [ "${USE_SECRET_MANAGER:-0}" = "1" ]; then
-  gcloud services enable secretmanager.googleapis.com --project "$PROJECT" >/dev/null
-  secret(){ gcloud secrets describe "$1" --project "$PROJECT" >/dev/null 2>&1 || \
-      random | gcloud secrets create "$1" --data-file=- --project "$PROJECT" --quiet >/dev/null || exit 1
+  gcloud services enable secretmanager.googleapis.com --project "$PROJECT" >/dev/null \
+    || { echo "   Can't turn on Secret Manager. Ask an administrator. Nothing was changed on ${NAME}."; exit 1; }
+  # secret NAME VALUE: VALUE becomes the secret's latest version if it isn't already, so AskAI's key, its tokens and the
+  # links already given out keep working. Without VALUE a new secret gets a random one and an existing one stays as it is.
+  secret(){
+    if gcloud secrets describe "$1" --project "$PROJECT" >/dev/null 2>&1; then
+      if [ -n "$2" ] && [ "$2" != "$(gcloud secrets versions access latest --secret "$1" --project "$PROJECT" 2>/dev/null)" ]; then
+        printf '%s' "$2" | gcloud secrets versions add "$1" --data-file=- --project "$PROJECT" --quiet >/dev/null \
+          || { echo "   Can't update the secret $1. Nothing was changed on ${NAME}."; exit 1; }
+      fi
+    else
+      { if [ -n "$2" ]; then printf '%s' "$2"; else random; fi; } | gcloud secrets create "$1" --data-file=- --project "$PROJECT" \
+        --labels "app=${NAME}" --quiet >/dev/null \
+        || { echo "   Can't create the secret $1 (needs Secret Manager Admin). Nothing was changed on ${NAME}."; exit 1; }
+    fi
     retry 3 "secret $1 -> SA" gcloud secrets add-iam-policy-binding "$1" --project "$PROJECT" \
       --member "serviceAccount:${SA}" --role roles/secretmanager.secretAccessor --quiet >/dev/null || exit 1; }
-  secret "${NAME}-askai-api-key"; secret "${NAME}-link-secret"
-  if [ "$NEW_KEY" = "1" ]; then random | gcloud secrets versions add "${NAME}-askai-api-key" --data-file=- --project "$PROJECT" --quiet >/dev/null || exit 1; fi
+  [ "$NEW_KEY" = "1" ] && KEY="$(random)"
+  secret "${NAME}-askai-api-key" "$KEY"; secret "${NAME}-link-secret" "$LINK"
   REFS="ASKAI_API_KEY=${NAME}-askai-api-key:latest,LINK_SECRET=${NAME}-link-secret:latest"
-  if [ "$USER_TOKEN" = "1" ]; then secret "${NAME}-user-token-secret"; REFS="${REFS},ASKAI_USER_TOKEN_SECRET=${NAME}-user-token-secret:latest"; fi
+  if [ "$USER_TOKEN" = "1" ]; then secret "${NAME}-user-token-secret" "$TOKEN"; REFS="${REFS},ASKAI_USER_TOKEN_SECRET=${NAME}-user-token-secret:latest"; fi
   KEYS=(--set-secrets "$REFS"); KEY_ENV=""
 else
-  [ "$NEW_KEY" = "1" ] && OLD_KEY=""
-  KEY="${ASKAI_API_KEY:-${OLD_KEY:-$(random)}}"; LINK="${LINK_SECRET:-${OLD_LINK:-$(random)}}"
-  KEYS=(); KEY_ENV=",ASKAI_API_KEY=${KEY},LINK_SECRET=${LINK}"
-  [ "$USER_TOKEN" = "1" ] && KEY_ENV="${KEY_ENV},ASKAI_USER_TOKEN_SECRET=${ASKAI_USER_TOKEN_SECRET:-${OLD_TOKEN:-$(random)}}"
+  KEYS=(); KEY_ENV=",ASKAI_API_KEY=${KEY:-$(random)},LINK_SECRET=${LINK:-$(random)}"
+  [ "$USER_TOKEN" = "1" ] && KEY_ENV="${KEY_ENV},ASKAI_USER_TOKEN_SECRET=${TOKEN:-$(random)}"
 fi
 # CPU stays on between requests: a plan keeps building after the user closes the chat.
 retry 5 "deploy ${NAME}" gcloud run deploy "$NAME" "${COMMON[@]}" --no-invoker-iam-check --no-cpu-throttling ${KEYS[@]+"${KEYS[@]}"} \
@@ -134,7 +151,7 @@ APP=$(url "$NAME")
 echo ">> [5/5] done"
 echo "   AskAI base URL : ${APP}/askai"
 echo "   run store      : gs://${BUCKET}    BigQuery: ${BQ_DATASET}    runs as: ${SA}"
-echo "   key and secrets: $([ "${USE_SECRET_MANAGER:-0}" = "1" ] && echo "Secret Manager, names starting with ${NAME}-" || echo "Cloud Run console > ${NAME} > Variables")"
+echo "   key and secrets: $([ "${USE_SECRET_MANAGER:-0}" = "1" ] && echo "Secret Manager: ${NAME}-askai-api-key, ${NAME}-link-secret$([ "$USER_TOKEN" = "1" ] && echo ", ${NAME}-user-token-secret")" || echo "Cloud Run console > ${NAME} > Variables")"
 if [ "$DEMO" = "1" ]; then
   echo "   PUBLIC DEMO    : ${APP} opens the test chat for anyone, and every plan in it is visible. Demo files only."
 else
