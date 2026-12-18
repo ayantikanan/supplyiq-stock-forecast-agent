@@ -45,6 +45,7 @@ IMAGE="${IMAGE:-${REGION}-docker.pkg.dev/${PROJECT}/qi-ai-cloudrun/${NAME}:${TAG
 COMMON_ENV="GOOGLE_GENAI_USE_VERTEXAI=TRUE,GOOGLE_CLOUD_PROJECT=${PROJECT},GOOGLE_CLOUD_LOCATION=${REGION},GEMINI_PROJECT=${PROJECT},GEMINI_LOCATION=${REGION},ADK_MODEL=${MODEL},RUN_STORE=gs://${BUCKET},BQ_DATASET=${BQ_DATASET},BQ_LOCATION=${REGION}${PLANNING_MONTH:+,PLANNING_MONTH=${PLANNING_MONTH}}"   # PLANNING_MONTH: demos only; unset = the current month
 
 retry(){ local n=$1 d=$2; shift 2; local i=1; while true; do "$@" && { echo "   [ok] $d"; return 0; }; [ $i -ge $n ] && { echo "   [FAIL] $d"; return 1; }; echo "   [retry $i/$n] $d"; sleep 6; i=$((i+1)); done; }
+. deploy/secrets.sh                            # only ever touches secrets labelled app=${NAME}
 url(){ gcloud run services describe "$1" --region "$REGION" --project "$PROJECT" --format='value(status.url)' 2>/dev/null; }
 
 echo ">> [0/5] sign-in, bucket and BigQuery dataset (new, separate from SupplyIQ)"
@@ -62,6 +63,12 @@ env = d['spec']['template']['spec']['containers'][0].get('env', []) if d else []
 print(next((x.get('value') or ('secret' if x.get('valueFrom') else '') for x in env if x['name'] == '$1'), ''), end='')"; }
 OLD_KEY="$(cur ASKAI_API_KEY)" && OLD_LINK="$(cur LINK_SECRET)" && OLD_TOKEN="$(cur ASKAI_USER_TOKEN_SECRET)" && OLD_HOME="$(cur HOME_PAGE)" \
   || { echo "   Can't read the settings of $NAME (is python installed?)"; exit 1; }
+[ "$OLD_KEY" = "secret" ] && USE_SECRET_MANAGER=1
+# Secret Manager is shared with other teams: before anything is deployed, make sure no other team's secret has our names.
+if [ "${USE_SECRET_MANAGER:-0}" = "1" ]; then
+  check_secrets "$NAME" "${NAME}-askai-api-key" "${NAME}-link-secret" "${NAME}-user-token-secret" \
+    || { echo "   Nothing was deployed."; exit 1; }
+fi
 if ! gcloud iam service-accounts describe "$SA" --project "$PROJECT" >/dev/null 2>&1; then
   gcloud iam service-accounts create "${SA%%@*}" --project "$PROJECT" --display-name "${NAME} runtime" >/dev/null \
     || { echo "   Can't create $SA. Ask an administrator to create it, or pass SA=<an account>. Nothing was deployed."; exit 1; }
@@ -104,8 +111,7 @@ agent "${NAME}-cost"          "${COMMON_ENV},SERVICE_ROLE=cost,PUBLIC_URL=${CO}"
 echo ">> [4/5] ${NAME}: the AskAI agent API and dashboard links, wired to its agents"
 # ASKAI_API_KEY: the key AskAI sends. LINK_SECRET: signs dashboard and file links. ASKAI_USER_TOKEN_SECRET: signs
 # user tokens (USER_TOKEN=1). Kept the same across redeploys. Plain env vars by default; USE_SECRET_MANAGER=1 keeps them
-# in Secret Manager instead (the deployer needs Secret Manager Admin on the project, or the secrets made beforehand).
-[ "$OLD_KEY" = "secret" ] && USE_SECRET_MANAGER=1
+# in Secret Manager instead, as ${NAME}-* secrets labelled app=${NAME} (deploy/secrets.sh never touches any other secret).
 USER_TOKEN="${USER_TOKEN:-0}"; [ -n "$OLD_TOKEN" ] && USER_TOKEN=1
 NEW_KEY="${NEW_KEY:-0}"
 if [ "$DEMO" != "1" ] && [ "$OLD_HOME" = "askai-demo" ]; then
@@ -117,27 +123,15 @@ plain(){ [ "$1" = "secret" ] || printf '%s' "$1"; }          # a value running n
 KEY="${ASKAI_API_KEY:-$(plain "$OLD_KEY")}"; LINK="${LINK_SECRET:-$(plain "$OLD_LINK")}"
 TOKEN="${ASKAI_USER_TOKEN_SECRET:-$(plain "$OLD_TOKEN")}"
 if [ "${USE_SECRET_MANAGER:-0}" = "1" ]; then
-  gcloud services enable secretmanager.googleapis.com --project "$PROJECT" >/dev/null \
-    || { echo "   Can't turn on Secret Manager. Ask an administrator. Nothing was changed on ${NAME}."; exit 1; }
-  # secret NAME VALUE: VALUE becomes the secret's latest version if it isn't already, so AskAI's key, its tokens and the
-  # links already given out keep working. Without VALUE a new secret gets a random one and an existing one stays as it is.
-  secret(){
-    if gcloud secrets describe "$1" --project "$PROJECT" >/dev/null 2>&1; then
-      if [ -n "$2" ] && [ "$2" != "$(gcloud secrets versions access latest --secret "$1" --project "$PROJECT" 2>/dev/null)" ]; then
-        printf '%s' "$2" | gcloud secrets versions add "$1" --data-file=- --project "$PROJECT" --quiet >/dev/null \
-          || { echo "   Can't update the secret $1. Nothing was changed on ${NAME}."; exit 1; }
-      fi
-    else
-      { if [ -n "$2" ]; then printf '%s' "$2"; else random; fi; } | gcloud secrets create "$1" --data-file=- --project "$PROJECT" \
-        --labels "app=${NAME}" --quiet >/dev/null \
-        || { echo "   Can't create the secret $1 (needs Secret Manager Admin). Nothing was changed on ${NAME}."; exit 1; }
-    fi
-    retry 3 "secret $1 -> SA" gcloud secrets add-iam-policy-binding "$1" --project "$PROJECT" \
-      --member "serviceAccount:${SA}" --role roles/secretmanager.secretAccessor --quiet >/dev/null || exit 1; }
+  # The values running now become the secrets' values, so AskAI's key, its tokens and links already given out keep working.
   [ "$NEW_KEY" = "1" ] && KEY="$(random)"
-  secret "${NAME}-askai-api-key" "$KEY"; secret "${NAME}-link-secret" "$LINK"
+  put_secret "$NAME" "${NAME}-askai-api-key" "$KEY" "$SA" && put_secret "$NAME" "${NAME}-link-secret" "$LINK" "$SA" \
+    || { echo "   Nothing was changed on ${NAME}."; exit 1; }
   REFS="ASKAI_API_KEY=${NAME}-askai-api-key:latest,LINK_SECRET=${NAME}-link-secret:latest"
-  if [ "$USER_TOKEN" = "1" ]; then secret "${NAME}-user-token-secret" "$TOKEN"; REFS="${REFS},ASKAI_USER_TOKEN_SECRET=${NAME}-user-token-secret:latest"; fi
+  if [ "$USER_TOKEN" = "1" ]; then
+    put_secret "$NAME" "${NAME}-user-token-secret" "$TOKEN" "$SA" || { echo "   Nothing was changed on ${NAME}."; exit 1; }
+    REFS="${REFS},ASKAI_USER_TOKEN_SECRET=${NAME}-user-token-secret:latest"
+  fi
   KEYS=(--set-secrets "$REFS"); KEY_ENV=""
 else
   KEYS=(); KEY_ENV=",ASKAI_API_KEY=${KEY:-$(random)},LINK_SECRET=${LINK:-$(random)}"

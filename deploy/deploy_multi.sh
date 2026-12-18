@@ -22,6 +22,10 @@ retry(){ local n=$1 d=$2; shift 2; local i=1; while true; do "$@" && { echo "   
 url(){ gcloud run services describe "$1" --region "$REGION" --project "$PROJECT" --format='value(status.url)' 2>/dev/null; }
 
 echo ">> [0/6] project, APIs, Artifact Registry repo, GCS bucket"
+. deploy/secrets.sh                            # only ever touches secrets labelled app=adk-orchestrator
+OWNER=adk-orchestrator
+check_secrets "$OWNER" "${OWNER}-askai-api-key" "${OWNER}-link-secret" "${OWNER}-user-token-secret" \
+  || { echo "   Nothing was deployed."; exit 1; }
 gcloud config set project "$PROJECT" >/dev/null
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com aiplatform.googleapis.com storage.googleapis.com >/dev/null
 gcloud artifacts repositories describe qi-ai-cloudrun --location "$REGION" >/dev/null 2>&1 || \
@@ -82,21 +86,19 @@ agent  adk-stock-planner "${COMMON_ENV},SERVICE_ROLE=stock-planner,PUBLIC_URL=${
 agent  adk-cost          "${COMMON_ENV},SERVICE_ROLE=cost,PUBLIC_URL=${CO}"
 
 echo ">> [5/6] orchestrator: the AskAI agent API (and the web app when CLASSIC_UI=on), wired to the agents"
-# Two secrets, created with random values the first time: the key AskAI sends, and the one that signs links.
+# Two secrets, created with random values the first time: the key AskAI sends, and the one that signs links. Named and
+# labelled after this deployment (app=adk-orchestrator); deploy/secrets.sh never touches another team's secret.
 gcloud services enable secretmanager.googleapis.com >/dev/null
-secret(){ gcloud secrets describe "$1" --project "$PROJECT" >/dev/null 2>&1 || \
-    python -c "import secrets; print(secrets.token_hex(32), end='')" | gcloud secrets create "$1" --data-file=- --project "$PROJECT" --quiet >/dev/null
-  retry 3 "secret $1 -> SA" gcloud secrets add-iam-policy-binding "$1" --project "$PROJECT" \
-    --member "serviceAccount:${SA}" --role roles/secretmanager.secretAccessor --quiet >/dev/null; }
-secret askai-api-key; secret askai-link-secret
-SECRETS="ASKAI_API_KEY=askai-api-key:latest,LINK_SECRET=askai-link-secret:latest"
+put_secret "$OWNER" "${OWNER}-askai-api-key" "" "$SA" && put_secret "$OWNER" "${OWNER}-link-secret" "" "$SA" \
+  || { echo "   adk-orchestrator was not deployed; the 4 agents were."; exit 1; }
+SECRETS="ASKAI_API_KEY=${OWNER}-askai-api-key:latest,LINK_SECRET=${OWNER}-link-secret:latest"
 # USER_TOKEN=1: also require a signed user token on every call (shared/user_token.py). Turn it on when the AskAI
 # backend sends it. Once the secret exists, every later deploy keeps the check on, with or without USER_TOKEN=1.
 TOKEN_STATE="OFF: user_id is trusted as sent (USER_TOKEN=1 turns the check on)"
-if [ "${USER_TOKEN:-0}" = "1" ] || gcloud secrets describe askai-user-token-secret --project "$PROJECT" >/dev/null 2>&1; then
-  secret askai-user-token-secret
-  SECRETS="${SECRETS},ASKAI_USER_TOKEN_SECRET=askai-user-token-secret:latest"
-  TOKEN_STATE="required (secret: gcloud secrets versions access latest --secret askai-user-token-secret --project $PROJECT)"
+if [ "${USER_TOKEN:-0}" = "1" ] || secret_is_mine "$OWNER" "${OWNER}-user-token-secret"; then
+  put_secret "$OWNER" "${OWNER}-user-token-secret" "" "$SA" || { echo "   adk-orchestrator was not deployed; the 4 agents were."; exit 1; }
+  SECRETS="${SECRETS},ASKAI_USER_TOKEN_SECRET=${OWNER}-user-token-secret:latest"
+  TOKEN_STATE="required (secret: gcloud secrets versions access latest --secret ${OWNER}-user-token-secret --project $PROJECT)"
 fi
 # CPU stays on between requests: a plan keeps building after the user closes the chat
 ORCH_EXTRA=(--set-secrets "$SECRETS" --no-cpu-throttling)
@@ -110,7 +112,7 @@ echo "   data-steward : $DS"
 echo "   forecaster   : $FC"
 echo "   stock-planner: $SP"
 echo "   cost         : $CO"
-echo "   AskAI agent  : $ORCH/askai   (key: gcloud secrets versions access latest --secret askai-api-key --project $PROJECT)"
+echo "   AskAI agent  : $ORCH/askai   (key: gcloud secrets versions access latest --secret ${OWNER}-askai-api-key --project $PROJECT)"
 echo "   user token   : $TOKEN_STATE"
 echo "   shared data  : ${SHARED_DATA:-off}   (on = plans may use the newest data any user uploaded)"
 echo "   agents       : $([ "$PRIVATE_AGENTS" = "1" ] && echo "private (ID token from ${SA} required)" || echo "public")"

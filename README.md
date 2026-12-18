@@ -228,6 +228,10 @@ The API key, the link secret and the user token secret are kept as they are on e
 `stock-agent-user-token-secret`) with the same values; later deploys keep using it. Doing so needs Secret Manager Admin
 on the project.
 
+Other teams keep secrets in the same project, so the deploy scripts only touch secrets they made themselves, which carry
+the label `app=<service>` (see `deploy/secrets.sh`). If a secret with one of their names exists without that label, they
+stop before deploying anything and leave it alone. They never delete a secret.
+
 ### CI/CD with Cloud Build
 Deploy everything from Cloud Build (instead of GitHub Actions):
 ```bash
